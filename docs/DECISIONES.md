@@ -72,9 +72,12 @@ la definición de *Canción*.
 Campos desconocidos en la petición: se ignoran (comportamiento por defecto de Jackson en Boot). El `id` interno de la
 base de datos **nunca** aparece en el JSON.
 
-**Orden de los campos:** Jackson 3 ordena las propiedades alfabéticamente por defecto (`SORT_PROPERTIES_ALPHABETICALLY`
-es `true` en jackson-databind 3.1.8). Los `record` llevan `@JsonPropertyOrder` con el orden del PDF (`nombre`,
-`descripcion`, `canciones`; `titulo`, `artista`, `album`, `anno`, `genero`) y `ContratoJsonTest` lo comprueba.
+**Orden de los campos:** los `record` llevan `@JsonPropertyOrder` con el orden del PDF (`nombre`, `descripcion`,
+`canciones`; `titulo`, `artista`, `album`, `anno`, `genero`) y `ContratoJsonTest` lo comprueba.
+**Corrección de la etapa 5** (`fallos.md` #16): la revisión G1 afirmó que Jackson 3 ordena alfabéticamente por
+defecto. Para los `record` de este proyecto no es así: al quitar la anotación, el orden sigue siendo el del
+constructor, que coincide con el PDF. La anotación se mantiene porque fija el contrato de forma explícita y no
+depende de un detalle de implementación.
 
 ### 2.2 Operaciones
 
@@ -342,7 +345,10 @@ de alcance), Testcontainers (H2 basta), cualquier CDN en el front.
   hay cookies", sino de que ninguna petición que cambie estado puede salir de otro sitio sin una pre-solicitud CORS:
   `POST` exige `application/json` (si no, 415) y un formulario HTML no puede enviar ese tipo; `DELETE` no es un método
   "simple" y siempre requiere pre-solicitud; y no se configura CORS, así que el navegador bloquea las pre-solicitudes
-  de otros orígenes. El test de 415 forma parte de la verificación.
+  de otros orígenes. El test de 415 forma parte de la verificación. **Matiz de la etapa 5** (`fallos.md` #17): el 415
+  no depende de `consumes`. Sin él, Spring igual responde 415, porque ningún conversor lee `text/plain` ni un
+  formulario a un `ListaReproduccionDto`. `consumes` se mantiene porque documenta el contrato, pero la defensa real es
+  el `@RequestBody` tipado en JSON.
 - Descartadas: JWT/OAuth2 (sobre-ingeniería para el alcance); sesión con formulario (obliga a gestionar CSRF y cookies
   en Postman y en el front); exigir además una cabecera personalizada en métodos no seguros (defensa adicional válida,
   pero redundante con lo anterior).
