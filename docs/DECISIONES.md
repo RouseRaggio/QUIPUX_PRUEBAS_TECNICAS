@@ -4,7 +4,7 @@ Fuente única de verdad para todos los agentes. Ningún subagente decide fuera d
 es ambiguo, se detiene y pregunta al orquestador. Cada decisión importante tiene un registro breve en la §12
 (contexto, decisión, alternativa descartada).
 
-Estado: **propuesto, pendiente de aprobación en G1**. Las preguntas abiertas están en la §13.
+Estado: **aprobado en G1 por Rouse Raggio el 28-nov-2026**, con las resoluciones de la §13.
 
 ---
 
@@ -354,7 +354,25 @@ de alcance), Testcontainers (H2 basta), cualquier CDN en el front.
   en `static/vendor/`, mismo origen que la API. Es una interpretación del PDF y se declara así en el README.
 - Descartadas: Angular/Vite (exigen Node y un build aparte), CDN (dependencia de red y riesgo de cadena de suministro).
 
-## 13. Preguntas abiertas para G1
+## 13. Preguntas de G1 y resoluciones
+
+**Resoluciones de Rouse (28-nov-2026):**
+- P1: todos los campos de canción opcionales (como quedó tras la revisión).
+- P2: **aprobado**. Spring Boot 4.1.3, springdoc-openapi 3.1.1 y Java 21, con versiones fijadas; la compatibilidad se
+  demuestra compilando y ejecutando las pruebas.
+- P3: **aprobado con restricción**. Los PDFs originales **no** se versionan: quedan solo en local, en
+  `docs/enunciado/`, que está en `.gitignore`. La matriz conserva las referencias.
+- P4: **aprobado**. Paquete `com.prueba.playlist`.
+- Correo de la convocatoria: se conserva como fuente documental de la matriz, pero no se agrega al repositorio.
+- Condiciones adicionales:
+  - Se mantiene R23 y se preservan los commits existentes.
+  - No se hace `push` hasta revisar los archivos sensibles y los documentos de evaluación.
+  - Se mantiene la separación de responsabilidades de los subagentes.
+  - Los diferenciadores esperan a G3.
+  - Los ≥ 2 tests del Ej. 2 los implementa Rouse, con el apoyo de IA documentado.
+  - Cada etapa cierra con evidencia real de compilación, ejecución y pruebas.
+
+Preguntas tal como se plantearon:
 
 | ID | Pregunta | Propuesta |
 | --- | --- | --- |

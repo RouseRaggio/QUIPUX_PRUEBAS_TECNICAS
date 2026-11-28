@@ -23,6 +23,9 @@ out/
 # Node (newman vía npx)
 node_modules/
 
+# Documentos originales de la evaluación: solo locales (resolución P3 de G1)
+docs/enunciado/
+
 # Entorno local y secretos: nunca se versionan
 .env
 .env.*

@@ -12,7 +12,10 @@ ejecutó y la salida quedó pegada en el informe de la etapa correspondiente (`d
 | MIA | `docs/enunciado/Modulo-IA-Staff-III.pdf` (Ejercicios 1, 2 y 3 + entregables) |
 | LOG | `docs/enunciado/PLANTILLA-AI-LOG.pdf` (estructura obligatoria del AI-LOG) |
 | TEO | `docs/enunciado/Teorica-Staff-III.pdf` (16 preguntas, sin ejecutar código) |
-| Correo | Correo de la convocatoria. **No está en el repo**: sus 6 entregables se tomaron del plan de ejecución y coinciden con los 5 entregables de MIA + el repositorio de PJ. |
+| Correo | Correo de la convocatoria. Fuente documental que **no se versiona** (resolución de G1): sus 6 entregables se tomaron del plan de ejecución y coinciden con los 5 entregables de MIA + el repositorio de PJ. |
+
+Los PDFs están en `docs/enunciado/` **solo en la copia local**: la carpeta está en `.gitignore` por la resolución P3 de G1
+(los documentos de la evaluación no se publican).
 | Rol | Especificación de rol del plan (Java 21, capas, excepciones centralizadas, README) |
 
 ## Requisitos obligatorios
