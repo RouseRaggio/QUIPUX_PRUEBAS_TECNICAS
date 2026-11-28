@@ -104,8 +104,9 @@ Guarda este prompt y los tests tal como los generaste en docs/ai-evidencia/s4.md
 
 **T5 · tests-cobertura**
 ```text
-1) Ejecuta mvnw verify y copia los porcentajes reales de JaCoCo (líneas y ramas por paquete, desde
-target/site/jacoco/jacoco.csv) en docs/ai-evidencia/cobertura-antes.md. 2) Implementa los tests de
+1) Ejecuta solo la tanda generada (.\mvnw.cmd verify "-Dtest=ListaReproduccionControllerTest,ListaReproduccionServiceTest")
+y copia los porcentajes reales de JaCoCo (líneas y ramas por paquete, desde target/site/jacoco/jacoco.csv) en
+docs/ai-evidencia/cobertura-antes.md. 2) Implementa los tests de
 docs/ai-evidencia/huecos.md aprobados por Rouse, en su orden de riesgo, salvo los que Rouse escribe (T5a). 3) Rompe a propósito lo que prueba cada test
 nuevo, confirma que falla (pega la salida) y restáuralo. 4) Mide de nuevo y guarda cobertura-despues.md. No edites la
 tanda de T4.

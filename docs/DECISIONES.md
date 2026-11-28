@@ -218,6 +218,11 @@ valor vacío también impide el arranque. La clave llega en texto plano por vari
 | `ContratoJsonTest` | `jsonPath` sobre todos los campos y su orden; el JSON literal del PDF (campos de canción en `""`) → 201; `Location` con espacio, `ñ`, `?`, `#` y `+` | S5 |
 | `ListaReproduccionRepositoryTest` | `@DataJpaTest`: cascada, `orphanRemoval`, orden, `UNIQUE` | S5 |
 
+S2 deja además una clase de aceptación de T2, `ApiContratoVerificacionTest` (`web/`), como evidencia de su etapa. Para
+que no infle el análisis del Ej. 2, la cobertura "antes" se mide ejecutando **solo** la tanda generada
+(`.\mvnw.cmd verify "-Dtest=ListaReproduccionControllerTest,ListaReproduccionServiceTest"`), y así se declara en el
+AI-LOG.
+
 Las clases de esta tabla son el destino previsto; qué huecos se implementan, y en qué orden, lo decide el análisis de
 cobertura (`huecos.md`) aprobado por Rouse. El Ej. 2 dice "implementa **tú mismo** al menos 2": Rouse escribe al menos
 2 tests (puede apoyarse en IA y lo anota en el AI-LOG); S5 implementa el resto.
