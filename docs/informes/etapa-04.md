@@ -205,6 +205,9 @@ puerto 8080 escuchando: False
 La limitación 1 (sesión en la cadena 3) queda **resuelta**: ya no aparece `JSESSIONID`. Queda abierta una limitación
 menor: la cookie `XSRF-TOKEN` no lleva `SameSite`, y sobre HTTP tampoco `Secure`.
 
+**G2 aprobada por Rouse el 28-nov-2026**, con P6–P8 resueltas. Los tests de 401/403/500/415-problem pasan como
+candidatos al análisis de huecos del Ej. 2.
+
 ## Requisitos pendientes
 
 - R9 → **Parcial**. Autenticación y autorización verificadas con `curl` real; faltan los tests de integración
