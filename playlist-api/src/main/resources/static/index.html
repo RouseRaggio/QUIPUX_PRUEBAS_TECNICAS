@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Listas de reproducción</title>
+  <!-- Sin favicon propio: se evita la petición a /favicon.ico -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/app.css">
+  <!-- Vue 3.5.46, build de producción global, vendorizado (sin CDN). Licencia MIT en vendor/vue/LICENSE. -->
+  <script src="vendor/vue/vue.global.prod.js" defer></script>
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#principal">Saltar al contenido</a>
+  <noscript><p class="aviso aviso--error">Esta aplicación necesita JavaScript.</p></noscript>
+
+  <div id="app" v-cloak>
+    <header class="cabecera">
+      <div class="contenedor cabecera__fila">
+        <h1 class="cabecera__titulo">Listas de reproducción</h1>
+        <div v-if="usuario" class="cabecera__sesion">
+          <span>Sesión: <strong>{{ usuario }}</strong></span>
+          <button type="button" class="boton boton--secundario" @click="cerrarSesion()">Cerrar sesión</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="principal" class="contenedor" tabindex="-1">
+      <!-- Mensajes generales (lector de pantalla) -->
+      <p class="anuncio" :class="'anuncio--' + anuncio.tipo" role="status" aria-live="polite" aria-atomic="true">{{ anuncio.texto }}</p>
+
+      <!-- Panel de la última petición -->
+      <section class="tarjeta ultima" aria-labelledby="t-ultima">
+        <h2 id="t-ultima" class="tarjeta__titulo">Última petición</h2>
+        <div aria-live="polite" aria-atomic="true">
+          <p v-if="!ultima" class="tenue">Todavía no se ha hecho ninguna petición.</p>
+          <dl v-else class="ultima__datos">
+            <div><dt>Método</dt><dd><code>{{ ultima.metodo }}</code></dd></div>
+            <div><dt>Ruta</dt><dd><code class="partir">{{ ultima.ruta }}</code></dd></div>
+            <div>
+              <dt>Código HTTP</dt>
+              <dd>
+                <span class="estado" :class="ultima.estado === null ? 'estado--error' : (ultima.estado < 400 ? 'estado--ok' : 'estado--error')">
+                  {{ ultima.estado === null ? '—' : ultima.estado }} {{ ultima.texto }}
+                </span>
+              </dd>
+            </div>
+            <div><dt>Location</dt><dd><code class="partir">{{ ultima.location || '—' }}</code></dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- Login -->
+      <section v-if="!usuario" class="tarjeta login" aria-labelledby="t-login">
+        <h2 id="t-login" class="tarjeta__titulo">Iniciar sesión</h2>
+        <p class="tenue">Las credenciales se guardan solo en memoria: al recargar la página hay que volver a entrar.</p>
+        <form novalidate @submit.prevent="entrar">
+          <div class="campo">
+            <label for="l-usuario">Usuario</label>
+            <input id="l-usuario" ref="campoUsuario" v-model="login.usuario" type="text" autocomplete="username"
+                   autocapitalize="none" spellcheck="false" aria-required="true"
+                   :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="l-error">
+          </div>
+          <div class="campo">
+            <label for="l-clave">Contraseña</label>
+            <input id="l-clave" ref="campoClave" v-model="login.clave" type="password" autocomplete="current-password"
+                   aria-required="true" :aria-invalid="login.error ? 'true' : 'false'" aria-describedby="l-error">
+          </div>
+          <p id="l-error" class="error-campo" role="alert">{{ login.error }}</p>
+          <button type="submit" class="boton" :disabled="login.enviando">{{ login.enviando ? 'Entrando…' : 'Entrar' }}</button>
+        </form>
+      </section>
+
+      <div v-else class="rejilla">
+        <!-- Formulario de creación -->
+        <section class="tarjeta" aria-labelledby="t-crear">
+          <h2 id="t-crear" class="tarjeta__titulo">Crear lista</h2>
+          <form novalidate @submit.prevent="crear">
+            <div v-if="errorFormulario" ref="resumenErrores" class="resumen-errores" role="alert" tabindex="-1"
+                 aria-labelledby="t-resumen">
+              <h3 id="t-resumen" class="resumen-errores__titulo">{{ errorFormulario }}</h3>
+              <ul v-if="listaErrores.length">
+                <li v-for="[clave, mensaje] in listaErrores" :key="clave">
+                  <a :href="'#' + idCampo(clave)" @click.prevent="irACampo(clave)">{{ etiquetaCampo(clave) }}: {{ mensaje }}</a>
+                </li>
+              </ul>
+            </div>
+
+            <div class="campo">
+              <label for="f-nombre">Nombre <span class="tenue">(obligatorio, máx. 100)</span></label>
+              <input id="f-nombre" v-model="formulario.nombre" type="text" maxlength="100" aria-required="true"
+                     autocomplete="off" :aria-invalid="error('nombre') ? 'true' : 'false'"
+                     :aria-describedby="error('nombre') ? idError('nombre') : null">
+              <p v-if="error('nombre')" :id="idError('nombre')" class="error-campo">{{ error('nombre') }}</p>
+            </div>
+
+            <div class="campo">
+              <label for="f-descripcion">Descripción <span class="tenue">(opcional, máx. 500)</span></label>
+              <textarea id="f-descripcion" v-model="formulario.descripcion" rows="2" maxlength="500"
+                        :aria-invalid="error('descripcion') ? 'true' : 'false'"
+                        :aria-describedby="error('descripcion') ? idError('descripcion') : null"></textarea>
+              <p v-if="error('descripcion')" :id="idError('descripcion')" class="error-campo">{{ error('descripcion') }}</p>
+            </div>
+
+            <fieldset class="canciones">
+              <legend>Canciones <span class="tenue">({{ formulario.canciones.length }}, opcionales)</span></legend>
+              <p v-if="!formulario.canciones.length" class="tenue">Sin canciones. Puedes crear la lista vacía.</p>
+
+              <fieldset v-for="(cancion, i) in formulario.canciones" :key="cancion._id" class="cancion">
+                <legend>Canción {{ i + 1 }}</legend>
+                <p v-if="erroresCancion(i)" :id="idError('canciones[' + i + ']')" class="error-campo">{{ erroresCancion(i) }}</p>
+                <div class="cancion__campos">
+                  <div v-for="campo in CAMPOS_CANCION" :key="campo.clave" class="campo">
+                    <label :for="'f-c' + i + '-' + campo.clave">{{ campo.etiqueta }}</label>
+                    <input :id="'f-c' + i + '-' + campo.clave" v-model="cancion[campo.clave]" type="text"
+                           :maxlength="campo.max" autocomplete="off"
+                           :aria-invalid="error('canciones[' + i + '].' + campo.clave) ? 'true' : 'false'"
+                           :aria-describedby="error('canciones[' + i + '].' + campo.clave) ? idError('canciones[' + i + '].' + campo.clave) : null">
+                    <p v-if="error('canciones[' + i + '].' + campo.clave)" :id="idError('canciones[' + i + '].' + campo.clave)"
+                       class="error-campo">{{ error('canciones[' + i + '].' + campo.clave) }}</p>
+                  </div>
+                </div>
+                <button type="button" class="boton boton--secundario" @click="quitarCancion(i)">
+                  Quitar canción {{ i + 1 }}
+                </button>
+              </fieldset>
+
+              <p v-if="error('canciones')" :id="idError('canciones')" class="error-campo">{{ error('canciones') }}</p>
+              <button id="boton-agregar-cancion" type="button" class="boton boton--secundario" @click="agregarCancion"
+                      :aria-describedby="error('canciones') ? idError('canciones') : null">
+                Añadir canción
+              </button>
+            </fieldset>
+
+            <button type="submit" class="boton" :disabled="enviando">{{ enviando ? 'Creando…' : 'Crear lista' }}</button>
+          </form>
+        </section>
+
+        <div class="columna">
+          <!-- Búsqueda por nombre -->
+          <section class="tarjeta" aria-labelledby="t-buscar">
+            <h2 id="t-buscar" class="tarjeta__titulo">Buscar por nombre</h2>
+            <form class="busqueda" role="search" novalidate @submit.prevent="buscar">
+              <div class="campo busqueda__campo">
+                <label for="b-nombre">Nombre exacto <span class="tenue">(distingue mayúsculas)</span></label>
+                <input id="b-nombre" ref="campoBusqueda" v-model="busqueda.nombre" type="search" autocomplete="off"
+                       :aria-invalid="busqueda.error ? 'true' : 'false'" aria-describedby="b-error">
+              </div>
+              <button type="submit" class="boton">Buscar</button>
+            </form>
+            <p id="b-error" class="error-campo" role="alert">{{ busqueda.error }}</p>
+          </section>
+
+          <!-- Detalle -->
+          <section v-if="detalle" class="tarjeta" aria-labelledby="t-detalle">
+            <h2 id="t-detalle" ref="tituloDetalle" class="tarjeta__titulo partir" tabindex="-1">{{ detalle.nombre }}</h2>
+            <p class="partir">{{ detalle.descripcion === null ? 'Sin descripción.' : (detalle.descripcion || '(descripción vacía)') }}</p>
+            <h3 class="subtitulo">Canciones ({{ detalle.canciones.length }})</h3>
+            <p v-if="!detalle.canciones.length" class="tenue">Esta lista no tiene canciones.</p>
+            <ol v-else class="detalle__canciones">
+              <li v-for="(c, i) in detalle.canciones" :key="i" class="partir">
+                <strong>{{ c.titulo || '(sin título)' }}</strong>
+                <span v-if="c.artista"> — {{ c.artista }}</span>
+                <span v-if="c.album || c.anno" class="tenue"> ({{ [c.album, c.anno].filter(Boolean).join(', ') }})</span>
+                <span v-if="c.genero" class="tenue"> · {{ c.genero }}</span>
+              </li>
+            </ol>
+            <button type="button" class="boton boton--secundario" @click="detalle = null">Cerrar detalle</button>
+          </section>
+
+          <!-- Listado -->
+          <section class="tarjeta" aria-labelledby="t-listas">
+            <div class="tarjeta__cabecera">
+              <h2 id="t-listas" ref="tituloListas" class="tarjeta__titulo" tabindex="-1">Listas ({{ listas.length }})</h2>
+              <button type="button" class="boton boton--secundario" :disabled="cargandoListas" @click="cargarListas()">
+                {{ cargandoListas ? 'Actualizando…' : 'Actualizar' }}
+              </button>
+            </div>
+            <p v-if="errorListas" class="error-campo" role="alert">{{ errorListas }}</p>
+            <p v-if="!listas.length" class="tenue">No hay listas.</p>
+            <ul v-else class="listas">
+              <li v-for="l in listas" :key="l.nombre" class="lista">
+                <div class="lista__texto">
+                  <h3 class="lista__nombre partir">{{ l.nombre }}</h3>
+                  <p v-if="l.descripcion" class="tenue partir">{{ l.descripcion }}</p>
+                  <p class="tenue">{{ l.canciones.length }} canción(es)</p>
+                </div>
+                <div class="lista__acciones">
+                  <button type="button" class="boton boton--secundario" @click="verDetalle(l.nombre)">
+                    Ver<span class="solo-lectores"> la lista {{ l.nombre }}</span>
+                  </button>
+                  <button type="button" class="boton boton--peligro" @click="pedirBorrado(l.nombre, $event)">
+                    Eliminar<span class="solo-lectores"> la lista {{ l.nombre }}</span>
+                  </button>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Confirmación de borrado: <dialog> modal nativo (atrapa el foco, Esc cancela) -->
+    <dialog ref="dialogoBorrado" class="dialogo" aria-labelledby="t-dialogo" aria-describedby="d-dialogo"
+            @cancel="cancelarBorrado">
+      <h2 id="t-dialogo" class="tarjeta__titulo">¿Eliminar la lista?</h2>
+      <p id="d-dialogo" class="partir">Se eliminará <strong>{{ aBorrar }}</strong> con todas sus canciones. No se puede deshacer.</p>
+      <div class="dialogo__acciones">
+        <button type="button" ref="botonCancelarBorrado" class="boton boton--secundario" @click="cancelarBorrado">Cancelar</button>
+        <button type="button" class="boton boton--peligro" @click="confirmarBorrado">Eliminar</button>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>
