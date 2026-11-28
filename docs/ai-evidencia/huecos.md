@@ -1,5 +1,44 @@
 # Huecos de la tanda generada (Ej. 2): candidatos para que Rouse los ordene y apruebe
 
+## Decisión humana de Rouse (28-nov-2026), literal
+
+> **Ejercicio 2 — Decisión humana sobre escenarios faltantes**
+> Estado: Aprobación propuesta por Rouse.
+> Criterio de priorización: Se priorizaron los escenarios según su impacto potencial sobre la seguridad, integridad de
+> los datos, funcionamiento de la API y cumplimiento del contrato REST.
+> Decisiones:
+> - H1: aprobado para S5.
+> - H2: reservado para implementación propia (T5a).
+> - H3: reservado para implementación propia (T5a).
+> - H4: aprobado para S5.
+> - H5: aprobado para S5, separando la prueba de duplicados ordinarios de la carrera concurrente.
+> - H6: aprobado para S5.
+> - H7: aprobado para S5.
+> - H8: aprobado para S5.
+> - H9: pospuesto por menor prioridad.
+> - H10: pospuesto porque existe verificación manual en G2.
+>
+> Justificación de autoría propia: Decidí escribir personalmente H2 y H3 porque representan dos riesgos importantes:
+> la autorización incorrecta de usuarios y la eliminación inconsistente de recursos. Estas pruebas me permiten
+> demostrar que comprendo el control de acceso por roles y el ciclo de vida de los recursos en una API REST.
+>
+> Condición de ejecución: S5 no debe implementar ningún escenario hasta recibir la aprobación expresa de Rouse. Las
+> pruebas nuevas deberán demostrar que detectan las regresiones mediante pruebas de ruptura controlada.
+
+**Nota del orquestador sobre archivos.** H1 (S5) y H2/H3 (Rouse) tenían la misma clase destino. Para que dos autores no
+escriban en el mismo archivo:
+- Los tests de Rouse van en una clase propia: `AutorizacionYCicloDeVidaTest`.
+- `ListasApiIntegrationTest` queda para S5 (H1 y H8).
+
+H5 se divide en dos partes:
+- Duplicado ordinario, de punta a punta → 409.
+- Carrera, a nivel de servicio con el repositorio simulado: `DataIntegrityViolationException` con `uk_lista_nombre`
+  → `ListaDuplicadaException`; cualquier otra violación → se propaga y termina en 500.
+
+---
+
+## Propuesta original del orquestador (sin cambios)
+
 > **Estado: BORRADOR del orquestador (IA).** El Ej. 2 evalúa este análisis, así que el orden por riesgo, qué se
 > implementa y **cuáles 2 escribe Rouse** (T5a) los decide Rouse. Mientras no haya aprobación, S5 no implementa nada.
 > Fuentes: `cobertura-antes.md` (JaCoCo real, solo la tanda), revisión G2 (`docs/informes/etapa-04.md`) y la lectura
