@@ -20,13 +20,13 @@ ejecutó y la salida quedó pegada en el informe de la etapa correspondiente (`d
 | ID | Requisito | Fuente | Implementación prevista | Verificación prevista | Estado |
 | --- | --- | --- | --- | --- | --- |
 | R1 | Refactor POO de `Equipo`: clases `Equipo`, `Jugador`, separación de responsabilidades; compila y conserva el comportamiento observable | MIA Ej. 1 (1 y 3) | `ejercicio1-refactor-equipo/src/equipo/*` | `verificar.ps1` y `verificar.sh` compilan original y refactor y comparan salidas: idénticas | Pendiente |
-| R2 | AI-LOG Ej. 1: prompt usado, ≥ 1 sugerencia rechazada con motivo, ≥ 1 aceptada con motivo, explicación con mis palabras | MIA Ej. 1 (2), LOG | `AI-LOG.md` § Ej. 1 + `docs/ai-evidencia/s1.md` | Cada sugerencia citada existe en `s1.md` (revisión G3) | Pendiente |
+| R2 | AI-LOG Ej. 1: prompt usado, respuesta/código relevante de la IA, ≥ 1 sugerencia rechazada con motivo, ≥ 1 aceptada con motivo, explicación con mis palabras | MIA Ej. 1 (2), LOG | `AI-LOG.md` § Ej. 1 + `docs/ai-evidencia/s1.md` | El AI-LOG trae el prompt literal de Rouse **y** el prompt delegado al subagente, con la cadena Rouse → orquestador → subagente explicada; cada sugerencia citada existe en `s1.md` (revisión G3) | Pendiente |
 | R3 | API con Maven, JPA y Java 21: `POST /lists`, `GET /lists`, `GET /lists/{listName}`, `DELETE /lists/{listName}` | PJ 1, Rol | `ListaReproduccionController` → `Service` → `Repository` | Test de ciclo completo + colección Postman | Pendiente |
 | R4 | `POST` correcto → `201 Created` con la URI (`Location`) y el contenido de la lista | PJ 1 | `ListaReproduccionController#crear` | `ControllerTest` (status, `Location`, cuerpo) + newman | Pendiente |
 | R5 | Nombre inválido (p. ej. `null`) → `400 Bad Request` | PJ 1 | `@NotBlank` en el DTO + `ManejadorErrores` | `ValidacionListaTest` parametrizado (null, "", "  ", caracteres prohibidos) | Pendiente |
-| R6 | Lista inexistente → `404 Not Found` en `GET /lists/{listName}` y en `DELETE` | PJ 1 | `ListaNoEncontradaException` → 404 | `ControllerTest` + test de integración | Pendiente |
-| R7 | `DELETE` correcto → `204 No Content` | PJ 1 | `ListaReproduccionController#eliminar` | Test de integración + newman | Pendiente |
-| R8 | Representación JSON exacta: `nombre`, `descripcion`, `canciones[]` con `titulo`, `artista`, `album`, `anno`, `genero` | PJ 1 | DTOs `record` (ver contrato en `DECISIONES.md` §2) | Test de contrato con `jsonPath` sobre todos los campos | Pendiente |
+| R6 | Lista inexistente → `404 Not Found` en `GET /lists/{listName}` y en `DELETE` | PJ 1 | `ListaNoEncontradaException` → 404 | `ControllerTest` (GET) + `ListasApiIntegrationTest` (GET 404 y DELETE 404 explícitos) | Pendiente |
+| R7 | `DELETE` correcto → `204 No Content` | PJ 1 | `ListaReproduccionController#eliminar` | `ListasApiIntegrationTest` (204 y cuerpo vacío) + newman | Pendiente |
+| R8 | Representación JSON exacta: `nombre`, `descripcion`, `canciones[]` con `titulo`, `artista`, `album`, `anno`, `genero` | PJ 1 | DTOs `record` con `@JsonPropertyOrder` (ver contrato en `DECISIONES.md` §2) | `ContratoJsonTest`: `jsonPath` sobre todos los campos y su orden; el JSON literal del PDF → 201 | Pendiente |
 | R9 | Autenticación y autorización | PJ 1 | `SecurityConfig`: Basic sin sesión, roles USER (lee) y ADMIN (escribe) | Integración real 401/403 (sin `@WithMockUser`) + newman | Pendiente |
 | R10 | Persistencia en base de datos runtime (H2) | PJ 1 | Entidades JPA + `application.properties` | `@DataJpaTest` (cascada, UNIQUE) | Pendiente |
 | R11 | Arquitectura en capas: controladores, servicios, repositorios, entidades, DTOs | Rol | Paquetes `web`, `service`, `repository`, `domain`, `dto` | Revisión G2 (el controlador no importa entidades ni repositorios) + diagrama | Pendiente |
@@ -37,9 +37,9 @@ ejecutó y la salida quedó pegada en el informe de la etapa correspondiente (`d
 | R16 | Repositorio GitLab/GitHub con los commits visibles | PJ (nota) | Repositorio en GitHub | `git log --oneline` en el informe final + URL | Pendiente |
 | R17 | Tests generados con IA de al menos `POST /lists` y `GET /lists/{listName}` (controlador o servicio), agregados al proyecto | MIA Ej. 2 (1) | `ListaReproduccionControllerTest`, `ListaReproduccionServiceTest` | `mvnw verify` + prompt y tanda original en `docs/ai-evidencia/s4.md` | Pendiente |
 | R18 | Análisis de cobertura de los tests generados y escenarios importantes faltantes | MIA Ej. 2 (2) | AI-LOG § Ej. 2 + `docs/ai-evidencia/huecos.md` | Reportes JaCoCo reales antes y después | Pendiente |
-| R19 | ≥ 2 tests faltantes implementados, en el proyecto y pasando | MIA Ej. 2 (3), Correo | `ListasApiIntegrationTest`, `ValidacionListaTest`, `ListaReproduccionRepositoryTest` | `mvnw verify` + romper a propósito y ver fallar | Pendiente |
-| R20 | Ej. 3: respuesta de la IA pegada, evaluación crítica de riesgos y cómo se corrige | MIA Ej. 3 | `SEGURIDAD.md` + AI-LOG § Ej. 3 + config de seguridad | Búsqueda de secretos vacía fuera de `dev`/`test`; la app no arranca sin variables; consola H2 cerrada fuera de `dev` | Pendiente |
-| R21 | `AI-LOG.md` completo y honesto según la plantilla (encabezado, 3 ejercicios, reflexión final, autoría) | MIA Entregable 4, LOG | `AI-LOG.md` | Revisión G4: ninguna sección vacía ni borrador; porcentajes = JaCoCo | Pendiente |
+| R19 | ≥ 2 tests faltantes implementados **por la candidata** ("implementa tú mismo", con apoyo de IA permitido), en el proyecto y pasando | MIA Ej. 2 (3), Correo | ≥ 2 tests escritos por Rouse (T5a) + los de S5 en `ListasApiIntegrationTest`, `ValidacionListaTest`, `ListaReproduccionRepositoryTest` | `mvnw verify` + romper a propósito y ver fallar; el AI-LOG dice qué tests escribió Rouse y cómo | Pendiente |
+| R20 | Ej. 3: pregunta hecha con el prompt literal del PDF, respuesta pegada en el AI-LOG, evaluación crítica de riesgos, decisiones tomadas y cómo se corrige | MIA Ej. 3, LOG | `docs/ai-evidencia/ej3-respuesta.md` + AI-LOG § Ej. 3 + `SEGURIDAD.md` + config de seguridad | AI-LOG con prompt literal, respuesta íntegra, tabla de riesgos y corrección (archivo:línea); búsqueda de secretos vacía fuera de `dev`/`test`; la app no arranca sin variables; consola H2 cerrada fuera de `dev` | Pendiente |
+| R21 | `AI-LOG.md` completo y honesto según la plantilla (encabezado, 3 ejercicios, reflexión final, autoría) | MIA Entregable 4, LOG | `AI-LOG.md` | Revisión G4: ninguna sección vacía ni borrador; porcentajes = JaCoCo; los prompts son los que Rouse usó, tal cual, más los delegados por el orquestador, identificados como tales | Pendiente |
 | R22 | README con instalación, arquitectura, pruebas y sección **"Autoría IA"** | MIA Entregable 5, Correo, Rol | `README.md` | Clon limpio en Windows siguiendo solo el README | Pendiente |
 | R23 | Prueba teórica: 16 preguntas respondidas razonando, sin ejecutar código | TEO | `TEORICA.md` (escrita a mano por Rouse) | 16/16 respondidas; si se pide revisión a una IA, queda anotado en el AI-LOG | Pendiente |
 
@@ -68,5 +68,7 @@ ejecutó y la salida quedó pegada en el informe de la etapa correspondiente (`d
 | TEO | Preguntas 1–16 | R23 |
 | Rol | Java 21, capas, excepciones centralizadas, README | R3, R11, R12, R22 |
 
-Ningún punto de los documentos queda sin fila. R23 se agregó respecto del plan original, que no tenía fila para la
-teórica.
+Cada bloque de los documentos tiene fila. Tras la revisión G1 se precisaron sub-requisitos que antes no tenían una
+verificación explícita: "implementa tú mismo" del Ej. 2 (R19), el prompt literal y la respuesta pegada del Ej. 3 (R20),
+la "respuesta/código relevante de la IA" del Ej. 1 (R2) y el DELETE 404 en JUnit (R6). R23 se agregó respecto del plan
+original, que no tenía fila para la teórica. La fuente "Correo" sigue sin estar en el repositorio.

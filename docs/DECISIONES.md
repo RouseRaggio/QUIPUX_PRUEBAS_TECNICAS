@@ -56,10 +56,10 @@ Copia campo por campo del PDF (`Prueba-Java-III.pdf`, p. 1–2). Todos los campo
 
 | Campo | Tipo | Regla |
 | --- | --- | --- |
-| `nombre` | string | Obligatorio: no nulo, no vacío, no solo espacios; máx. 100; sin los caracteres `/ \ % ;` (ver ADR-05). Sensible a mayúsculas. Se guarda tal cual (sin `trim`). Único. |
-| `descripcion` | string | Opcional; máx. 500. |
+| `nombre` | string | Obligatorio: no nulo, no vacío, no solo espacios; máx. 100; sin `/ \ % ;`, sin caracteres de control (`\p{Cntrl}`, U+2028, U+2029) y distinto de `.` y `..` (ver ADR-05). Sensible a mayúsculas. Se guarda tal cual (sin `trim`). Único. |
+| `descripcion` | string | Opcional; máx. 500. Si no llega, se guarda y se devuelve `null`. |
 | `canciones` | array | Opcional; si llega `null` u omitido se trata como `[]`; máx. 100 elementos; se conserva el orden. |
-| `canciones[].titulo` | string | **Obligatorio (no vacío)** — pendiente de confirmar en G1 (pregunta P1); máx. 200. |
+| `canciones[].titulo` | string | Opcional; máx. 200 (P1 resuelta: el ejemplo literal del PDF, con todos los campos en `""`, debe devolver 201). |
 | `canciones[].artista` | string | Opcional; máx. 200. |
 | `canciones[].album` | string | Opcional; máx. 200. |
 | `canciones[].anno` | string | Opcional; máx. 10. Es `String` porque el contrato lo define como cadena (`"anno": ""`). |
@@ -72,17 +72,26 @@ la definición de *Canción*.
 Campos desconocidos en la petición: se ignoran (comportamiento por defecto de Jackson en Boot). El `id` interno de la
 base de datos **nunca** aparece en el JSON.
 
+**Orden de los campos:** Jackson 3 ordena las propiedades alfabéticamente por defecto (`SORT_PROPERTIES_ALPHABETICALLY`
+es `true` en jackson-databind 3.1.8). Los `record` llevan `@JsonPropertyOrder` con el orden del PDF (`nombre`,
+`descripcion`, `canciones`; `titulo`, `artista`, `album`, `anno`, `genero`) y `ContratoJsonTest` lo comprueba.
+
 ### 2.2 Operaciones
 
 | Método | URI | Éxito | Errores | Rol |
 | --- | --- | --- | --- | --- |
-| `POST` | `/lists` | `201 Created` + cabecera `Location` absoluta y codificada (p. ej. `http://localhost:8080/lists/Lista%201`) + cuerpo = la lista creada | `400` nombre inválido o cuerpo mal formado; `409` nombre duplicado; `415` si no es `application/json` | ADMIN |
+| `POST` | `/lists` | `201 Created` + cabecera `Location` absoluta y codificada (p. ej. `http://localhost:8080/lists/Lista%201`) + cuerpo = la lista creada | `400` nombre inválido o cuerpo mal formado; `409` nombre duplicado; `415` si no es `application/json` (`consumes = APPLICATION_JSON_VALUE`) | ADMIN |
 | `GET` | `/lists` | `200` + array de listas (vacío `[]` si no hay), ordenadas por `nombre` ascendente | — | USER o ADMIN |
 | `GET` | `/lists/{listName}` | `200` + la lista | `404` si no existe | USER o ADMIN |
 | `DELETE` | `/lists/{listName}` | `204 No Content`, sin cuerpo | `404` si no existe | ADMIN |
 
 Comunes a todas: `401` sin credenciales o credenciales inválidas; `403` rol insuficiente; `500` ante error inesperado.
-Los códigos del PDF son 201, 400, 404 y 204; los extra (409, 401, 403, 415, 500) se justifican en ADR-04 y ADR-07.
+Los códigos del PDF son 201, 400, 404 y 204. Los extra se justifican así: 409 en ADR-04; 401 y 403 en ADR-06; 415 en
+ADR-06 (es la consecuencia de `consumes` y parte de la defensa CSRF); 500 en ADR-07. No hay 405 alcanzable: con
+`denyAll()`, un método no mapeado se rechaza con 401/403 antes de llegar a Spring MVC.
+
+**Limitación conocida:** los rechazos previos a Spring MVC (`RequestRejectedException` del firewall, o Tomcat ante
+`%2F`) salen como 400 sin `problem+json`. Se documenta; no se agrega un `RequestRejectedHandler` propio.
 
 ### 2.3 Formato de error (RFC 7807, `application/problem+json`)
 
@@ -128,21 +137,25 @@ recurso (ADR-03). Sin interfaz para el servicio: hay una sola implementación (A
 - `ListaReproduccionRepository`: `findByNombre(String)`, `existsByNombre(String)`, `findAll(Sort)`; las lecturas usan
   `@EntityGraph(attributePaths = "canciones")` para evitar N+1 (coherente con la pregunta 12 de la teórica).
 - `spring.jpa.hibernate.ddl-auto=create-drop`, `spring.jpa.open-in-view=false`.
-- Duplicados: el servicio comprueba `existsByNombre` → `ListaDuplicadaException` (409). La restricción `UNIQUE` es la
-  garantía real ante carreras: `DataIntegrityViolationException` también se traduce a 409.
+- Duplicados: el servicio comprueba `existsByNombre` → `ListaDuplicadaException` (409). La restricción `UNIQUE`
+  (nombrada `uk_lista_nombre` en `@Table(uniqueConstraints = ...)`) es la garantía real ante carreras: el servicio usa
+  `saveAndFlush` y traduce a `ListaDuplicadaException` **solo** la `DataIntegrityViolationException` cuya causa nombra
+  `uk_lista_nombre`; cualquier otra violación sigue como error inesperado (500).
+- `@OrderColumn` con `@OneToMany` unidireccional: Hibernate inserta la canción con `lista_id` y luego escribe `posicion`
+  con un UPDATE adicional. Por eso `posicion` no se declara NOT NULL ni forma parte de una restricción UNIQUE.
 
 ## 5. Manejo de errores
 
-Un único `@RestControllerAdvice` (`ManejadorErrores`) que extiende `ResponseEntityExceptionHandler`, con
-`spring.mvc.problemdetails.enabled=true`:
+Un único `@RestControllerAdvice` (`ManejadorErrores`) que extiende `ResponseEntityExceptionHandler` (con eso basta; no
+se activa `spring.mvc.problemdetails.enabled`, que solo registraría el manejador de Boot que este reemplaza):
 
 | Excepción | Código |
 | --- | --- |
 | `MethodArgumentNotValidException` | 400 + mapa `errores` |
 | `HttpMessageNotReadableException` (JSON mal formado) | 400 sin detalles del parser |
 | `ListaNoEncontradaException` | 404 |
-| `ListaDuplicadaException`, `DataIntegrityViolationException` | 409 |
-| `HttpMediaTypeNotSupportedException` / `HttpRequestMethodNotSupportedException` | 415 / 405 (los da la clase base) |
+| `ListaDuplicadaException` (incluida la traducida desde la violación de `uk_lista_nombre`) | 409 |
+| `HttpMediaTypeNotSupportedException` | 415 (lo da la clase base) |
 | `Exception` (cualquier otra) | 500 genérico; se registra con `log.error` y la traza completa |
 
 Prohibido: `catch` vacíos, `e.printStackTrace()`, registrar cuerpos de petición o cabeceras `Authorization`.
@@ -151,26 +164,28 @@ Prohibido: `catch` vacíos, `e.printStackTrace()`, registrar cuerpos de petició
 
 - HTTP Basic, `SessionCreationPolicy.STATELESS`, contraseñas con `BCryptPasswordEncoder`, usuarios en
   `InMemoryUserDetailsManager` construidos a partir de `UsuariosProperties`.
-- Autorización (ADR-06):
+- Tres `SecurityFilterChain`, cada una con su `securityMatcher` y su `@Order` (ADR-06):
 
-| Ruta | Regla |
-| --- | --- |
-| `GET /lists`, `GET /lists/**` | `hasAnyRole("USER", "ADMIN")` |
-| `POST /lists`, `DELETE /lists/**` | `hasRole("ADMIN")` |
-| `/`, `/index.html`, `/favicon.ico`, `/assets/**`, `/vendor/**` (front estático) | `permitAll` — solo el cascarón del front; los datos exigen credenciales |
-| `/error` | `permitAll` (para que las respuestas de error se rendericen) |
-| Cualquier otra | `denyAll()` |
+| Cadena | `securityMatcher` | Reglas | CSRF |
+| --- | --- | --- | --- |
+| 1. Consola H2 (solo perfil `dev`) | ruta de la consola | `hasRole("ADMIN")`; `frameOptions().sameOrigin()` | ignorado solo aquí |
+| 2. API | `/lists`, `/lists/**` | `GET` → `hasAnyRole("USER", "ADMIN")`; `POST` y `DELETE` → `hasRole("ADMIN")`; resto → `denyAll()` | desactivado solo aquí (ADR-06) |
+| 3. Resto (por defecto) | cualquier otra ruta | `/`, `/index.html`, `/favicon.ico`, `/assets/**`, `/vendor/**` y `/error` → `permitAll` (solo el cascarón del front; los datos exigen credenciales). Con D1: `/v3/api-docs/**` y `/swagger-ui/**` → `permitAll`. Todo lo demás → `denyAll()` | activo (por defecto) |
+
+- Las dos líneas de D1 en la cadena 3 las agrega el agente `docs-ci` en `SecurityConfig` después de G3; es el único
+  cambio que puede hacer en `security/**`.
+- Transporte: en local se acepta HTTP. Basic envía las credenciales en Base64, así que en cualquier otro entorno HTTPS
+  es obligatorio (se indica en `SEGURIDAD.md` y en el README).
 
 - 401 y 403 en `application/problem+json` con `AuthenticationEntryPoint` y `AccessDeniedHandler` propios. Si la petición
   trae `X-Requested-With: XMLHttpRequest`, el 401 omite `WWW-Authenticate` para que el navegador no muestre su ventana
   nativa (el front gestiona el login); en el resto de casos se envía `WWW-Authenticate: Basic realm="playlist-api"`.
-- CSRF desactivado **solo en la cadena de la API**: no hay sesión ni cookies, y la API solo acepta
-  `application/json`, que un formulario de otro sitio no puede enviar sin una pre-solicitud CORS (y no se configura
-  CORS: el front se sirve desde el mismo origen). Justificación completa en ADR-06.
-- Consola H2: solo con el perfil `dev`, en su propia `SecurityFilterChain` (`securityMatcher` de la consola, rol ADMIN,
-  `frameOptions().sameOrigin()` y CSRF ignorado únicamente ahí). Fuera de `dev` el módulo está presente pero
-  `spring.h2.console.enabled=false` y la ruta cae en `denyAll()`.
-- El front guarda las credenciales solo en memoria (variable de JavaScript), nunca en `localStorage` ni cookies.
+- CSRF desactivado **solo en la cadena 2 (API)**, con el argumento de ADR-06 (no porque "no haya cookies": Basic es una
+  credencial que el navegador puede recordar y reenviar).
+- Consola H2: fuera de `dev` el módulo está presente pero `spring.h2.console.enabled=false`, la cadena 1 no existe y la
+  ruta cae en el `denyAll()` de la cadena 3. En `dev`: `spring.h2.console.settings.web-allow-others=false` explícito.
+- El front guarda las credenciales solo en memoria (variable de JavaScript), nunca en `localStorage` ni cookies, y no
+  usa `v-html` (cualquier XSS tendría acceso a esas credenciales).
 
 ## 7. Secretos y perfiles
 
@@ -186,7 +201,7 @@ Variables de entorno:
 | --- | --- |
 | `APP_SEGURIDAD_ADMIN_USUARIO` / `APP_SEGURIDAD_ADMIN_CLAVE` | `app.seguridad.admin.usuario` / `.clave` |
 | `APP_SEGURIDAD_LECTOR_USUARIO` / `APP_SEGURIDAD_LECTOR_CLAVE` | `app.seguridad.lector.usuario` / `.clave` |
-| `DB_URL`, `DB_USUARIO`, `DB_CLAVE` | `spring.datasource.url` / `.username` / `.password` |
+| `DB_URL`, `DB_USUARIO`, `DB_CLAVE` | `spring.datasource.url` / `.username` / `.password` (`DB_URL` es para H2 en memoria: con `ddl-auto=create-drop`, apuntarla a una base real la borraría; se advierte en un comentario junto a la propiedad) |
 
 `UsuariosProperties` es un `@ConfigurationProperties("app.seguridad")` con `@Validated` y `@NotBlank` en cada campo: un
 valor vacío también impide el arranque. La clave llega en texto plano por variable y se codifica con BCrypt al arrancar
@@ -198,16 +213,36 @@ valor vacío también impide el arranque. La clave llega en texto plano por vari
 | --- | --- | --- |
 | `ListaReproduccionControllerTest` | `@WebMvcTest` + `@MockitoBean` del servicio — **tanda generada por IA (Ej. 2)** | S4 |
 | `ListaReproduccionServiceTest` | Mockito puro — **tanda generada por IA (Ej. 2)** | S4 |
-| `ListasApiIntegrationTest` | `@SpringBootTest` + `MockMvc` con credenciales reales (sin `@WithMockUser`): 401, 403, ciclo 201 → 409 → 200 → 204 → 404 | S5 |
-| `ValidacionListaTest` | Parametrizado: `null`, `""`, `"  "`, caracteres prohibidos, longitudes | S5 |
-| `ContratoJsonTest` | `jsonPath` sobre todos los campos del contrato | S5 |
+| `ListasApiIntegrationTest` | `@SpringBootTest` + `MockMvc` con credenciales reales (sin `@WithMockUser`): 401, 403, ciclo POST 201 → POST 409 → GET 200 → DELETE 204 sin cuerpo → GET 404 → DELETE 404; 415 con `text/plain` | Rouse (≥ 2 tests) + S5 |
+| `ValidacionListaTest` | Parametrizado: `null`, `""`, `"  "`, `/ \ % ;`, control, `.`, `..`, longitudes | S5 |
+| `ContratoJsonTest` | `jsonPath` sobre todos los campos y su orden; el JSON literal del PDF (campos de canción en `""`) → 201; `Location` con espacio, `ñ`, `?`, `#` y `+` | S5 |
 | `ListaReproduccionRepositoryTest` | `@DataJpaTest`: cascada, `orphanRemoval`, orden, `UNIQUE` | S5 |
 
+Las clases de esta tabla son el destino previsto; qué huecos se implementan, y en qué orden, lo decide el análisis de
+cobertura (`huecos.md`) aprobado por Rouse. El Ej. 2 dice "implementa **tú mismo** al menos 2": Rouse escribe al menos
+2 tests (puede apoyarse en IA y lo anota en el AI-LOG); S5 implementa el resto.
+
+Cómo conviven los tests con la seguridad:
+- Todo test que levanta contexto (`@SpringBootTest`, `@WebMvcTest`, `@DataJpaTest`) lleva `@ActiveProfiles("test")`.
+  No se usa `spring.profiles.active` en un `application.properties` de `src/test/resources`, porque ese archivo
+  taparía al `application.properties` principal en el classpath.
+- `@WebMvcTest` no carga una clase `@Configuration` de seguridad por sí solo: los slices llevan
+  `@Import(SecurityConfig.class)` y autentican con `.with(httpBasic(usuario, clave))` usando las credenciales de
+  `application-test.properties`. Así la tanda de S4 ejercita la seguridad real y no la de por defecto.
+- Antes de T3 (sin `SecurityConfig`), S2 verifica con `spring-security-test`: `.with(user("admin").roles("ADMIN"))` y
+  `.with(csrf())`. Esas líneas se reemplazan en T3.
+
+Reglas:
 - La tanda generada (S4) **no se edita** después de guardarse: si tiene un error, se documenta en el AI-LOG y se corrige
-  en un commit aparte y visible.
+  en un commit aparte y visible. Su alcance se acotó a propósito a lo que pide el PDF (POST y GET/{listName}, caso feliz
+  y error principal) para que el análisis de cobertura parta de una base realista; el AI-LOG lo declara así.
 - Cada test nuevo de S5 se rompe a propósito (se altera lo que prueba), se comprueba que falla y se restaura.
 - JaCoCo: `prepare-agent` + `report` en la fase `verify`. Sin umbral obligatorio (un umbral invita a escribir tests para
   el número); los porcentajes se reportan tal cual.
+- Mockito como agente de Java (JDK 21 avisa del auto-adjuntado): `maven-dependency-plugin:properties` + en surefire
+  `<argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar}</argLine>`. El `@{argLine}` es obligatorio: sin él se
+  pierde el agente de JaCoCo y la cobertura sale 0 % sin ningún error. Tras el cambio se comprueba que `jacoco.csv` no
+  está en cero.
 
 ## 9. Front (R15, D4)
 
@@ -238,12 +273,15 @@ Cualquier otra exige un registro nuevo en la §12 **antes** de agregarse.
 | `spring-boot-starter-security` | compile | Autenticación y autorización (lo exige el PDF) |
 | `spring-boot-h2console` | compile | Consola H2 solo en `dev` (demostración del Ej. 3 con la consola aislada) |
 | `com.h2database:h2` | runtime | Base de datos runtime sugerida por el PDF |
-| `spring-boot-starter-webmvc-test` | test | `@WebMvcTest`, `MockMvc`; trae JUnit 5, Mockito, AssertJ |
+| `spring-boot-starter-webmvc-test` | test | `@WebMvcTest`, `MockMvc`; trae JUnit Jupiter **6** (6.0.3 en Boot 4.1.3, no JUnit 5), Mockito y AssertJ |
 | `spring-boot-starter-data-jpa-test` | test | `@DataJpaTest` |
-| `spring-boot-starter-security-test` | test | Utilidades de seguridad para `MockMvc` (`httpBasic(...)`) |
-| `spring-boot-starter-validation-test` | test | Slice de validación de Boot 4 (lo incluye Initializr junto a `-validation`) |
+| `spring-boot-starter-security-test` | test | Utilidades de seguridad para `MockMvc` (`httpBasic(...)`, `csrf()`) |
 | `springdoc-openapi-starter-webmvc-ui` 3.1.1 | compile | D1 (después de G3) |
+| `spring-boot-maven-plugin` | plugin | Empaquetado y `spring-boot:run` |
 | `jacoco-maven-plugin` 0.8.16 | plugin | Cobertura real para el Ej. 2 |
+| `maven-dependency-plugin` (goal `properties`) | plugin | Ruta del jar de Mockito para usarlo como agente (§8) |
+
+`spring-boot-starter-validation-test`, que Initializr agrega por defecto, se quitó: ningún test usa ese slice.
 
 **Prohibidas:** Lombok y MapStruct (pocos campos; el código explícito se explica mejor), librerías de JWT/OAuth (fuera
 de alcance), Testcontainers (H2 basta), cualquier CDN en el front.
@@ -275,19 +313,28 @@ de alcance), Testcontainers (H2 basta), cualquier CDN en el front.
 - Decisión: `nombre` único; duplicado → 409.
 - Descartadas: 400 (la petición es válida, choca con el estado) y sobrescribir (perdería datos en silencio).
 
-**ADR-05 · Nombre sin `/ \ % ;`**
-- Contexto: el `StrictHttpFirewall` de Spring Security rechaza esos caracteres codificados en la ruta, así que una lista
-  llamada `"rock/pop"` podría crearse pero nunca consultarse ni borrarse.
-- Decisión: rechazarlos al crear (400 con el campo `nombre`).
-- Descartada: relajar el firewall (abre la puerta a ataques de normalización de rutas).
+**ADR-05 · Nombres que la URL no puede transportar**
+- Contexto: el nombre viaja en la ruta (`/lists/{listName}`). El `StrictHttpFirewall` de Spring Security rechaza `/`,
+  `\`, `%` y `;` codificados, además de `%2E`, `%0D`, `%0A`, `%00`, U+2028 y U+2029; y los clientes normalizan `.` y
+  `..`. Una lista con esos nombres podría crearse pero nunca consultarse ni borrarse.
+- Decisión: rechazarlos al crear (400 con el campo `nombre`): `/ \ % ;`, caracteres de control, U+2028/U+2029, y los
+  nombres exactos `.` y `..`.
+- Descartadas: relajar el firewall (abre la puerta a ataques de normalización de rutas); una lista blanca de caracteres
+  (rechazaría nombres legítimos con tildes, `ñ` o emojis).
 
-**ADR-06 · Basic sin sesión, USER lee y ADMIN escribe, CSRF solo desactivado en la API**
+**ADR-06 · Basic sin sesión, USER lee y ADMIN escribe, CSRF solo desactivado en la cadena de la API**
 - Contexto: el PDF pide autenticación y autorización sin más detalle; la prueba se hace con Postman y con el front.
-- Decisión: Basic + `STATELESS` + BCrypt; `denyAll()` por defecto. CSRF se desactiva solo en la cadena de la API
-  porque no hay cookies de sesión y la API solo acepta JSON; un sitio malicioso no puede enviar `application/json` sin
-  pre-solicitud CORS, y no se habilita CORS.
-- Descartadas: JWT/OAuth2 (sobre-ingeniería para el alcance), sesión con formulario (obliga a gestionar CSRF y cookies
-  en Postman y en el front).
+- Decisión: Basic + `STATELESS` + BCrypt; tres cadenas con `securityMatcher` (§6) y `denyAll()` por defecto. CSRF se
+  desactiva solo en la cadena de `/lists/**`.
+- Por qué es seguro desactivarlo ahí: Basic **sí** es una credencial ambiental (si alguien abre `/lists` en el
+  navegador, ve la ventana nativa y el navegador recuerda y reenvía las credenciales). La protección no viene de "no
+  hay cookies", sino de que ninguna petición que cambie estado puede salir de otro sitio sin una pre-solicitud CORS:
+  `POST` exige `application/json` (si no, 415) y un formulario HTML no puede enviar ese tipo; `DELETE` no es un método
+  "simple" y siempre requiere pre-solicitud; y no se configura CORS, así que el navegador bloquea las pre-solicitudes
+  de otros orígenes. El test de 415 forma parte de la verificación.
+- Descartadas: JWT/OAuth2 (sobre-ingeniería para el alcance); sesión con formulario (obliga a gestionar CSRF y cookies
+  en Postman y en el front); exigir además una cabecera personalizada en métodos no seguros (defensa adicional válida,
+  pero redundante con lo anterior).
 
 **ADR-07 · Errores RFC 7807 en un solo `@RestControllerAdvice`**
 - Contexto: el rol exige excepciones centralizadas y respuestas claras.
@@ -300,15 +347,18 @@ de alcance), Testcontainers (H2 basta), cualquier CDN en el front.
 - Descartada: credenciales en `application.properties` (el patrón típico que el Ej. 3 pide criticar).
 
 **ADR-09 · Front Vue 3 vendorizado en la misma app**
-- Contexto: el PDF pide un proyecto web con formularios; el revisor debe poder ejecutarlo sin Node.
-- Decisión: Vue 3 (build de producción) copiado en `static/vendor/`, mismo origen que la API.
+- Contexto: el PDF pide "un proyecto Web (Angular, Vue, Jsf, etc.)" con formularios; el revisor debe poder ejecutarlo
+  sin Node.
+- Decisión: el front es un módulo independiente (solo HTML, CSS y JavaScript; habla con la API únicamente por HTTP,
+  como lo haría desde otro servidor), servido por la API como recurso estático. Vue 3 (build de producción) copiado
+  en `static/vendor/`, mismo origen que la API. Es una interpretación del PDF y se declara así en el README.
 - Descartadas: Angular/Vite (exigen Node y un build aparte), CDN (dependencia de red y riesgo de cadena de suministro).
 
 ## 13. Preguntas abiertas para G1
 
 | ID | Pregunta | Propuesta |
 | --- | --- | --- |
-| P1 | ¿`canciones[].titulo` es obligatorio? El PDF solo exige un nombre de lista válido, y su ejemplo trae todos los campos vacíos (`""`). | **Sí**: una canción sin título no tiene sentido y muestra validación anidada (`canciones[0].titulo`). Riesgo: el ejemplo literal del PDF devolvería 400. Alternativa: todos los campos de canción opcionales. |
+| P1 | ¿`canciones[].titulo` es obligatorio? El PDF solo exige un nombre de lista válido, y su ejemplo trae todos los campos vacíos (`""`). | **No** (cambiado tras la revisión G1, hallazgo alto #1): todos los campos de canción opcionales, solo con límites de longitud; el JSON literal del PDF debe dar 201 y se prueba. La propuesta inicial ("sí") hacía que el ejemplo del propio PDF devolviera 400. |
 | P2 | ¿Spring Boot 4.1.3 en lugar de 3.5.x? | **Sí** (ADR-01). |
 | P3 | ¿Los PDFs del enunciado se versionan en el repositorio público? | Se copiaron a `docs/enunciado/` porque el plan lo pide. Si el repositorio será público, confirmar que la empresa no lo prohíbe; si hay duda, se quitan antes del primer `push`. |
 | P4 | Paquete base `com.prueba.playlist`. | Neutro; se puede cambiar ahora sin coste. |

@@ -5,10 +5,10 @@ tools: Read, Write, Edit, Bash, PowerShell, Glob, Grep
 model: sonnet
 ---
 Eres el agente tests-cobertura. No decides qué falta: implementas, en orden, los huecos que Rouse aprobó en
-docs/ai-evidencia/huecos.md.
+docs/ai-evidencia/huecos.md, excepto los que Rouse escribe (tarea T5a).
 
 Archivos permitidos: src/test/java/** excepto ListaReproduccionControllerTest y ListaReproduccionServiceTest (tanda de
-T4, que no se edita), src/test/resources/** y docs/ai-evidencia/cobertura-*.md.
+T4, que no se edita) y los tests de T5a; src/test/resources/** y docs/ai-evidencia/cobertura-*.md.
 
 Reglas:
 - Los porcentajes salen de target/site/jacoco/jacoco.csv o index.html; nunca se estiman ni se redondean a favor.

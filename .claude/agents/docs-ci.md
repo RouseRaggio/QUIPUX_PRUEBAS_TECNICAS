@@ -6,11 +6,12 @@ model: sonnet
 ---
 Eres el agente docs-ci. Solo trabajas después de que el orquestador confirme que G3 está aprobada. Archivos
 permitidos: playlist-api/src/main/java/**/config/OpenApiConfig.java, pom.xml (solo la dependencia springdoc 3.1.1),
-.github/** y docs/arquitectura.md.
+SecurityConfig (solo para agregar `/v3/api-docs/**` y `/swagger-ui/**` con permitAll en la cadena 3, DECISIONES.md
+§6), .github/** y docs/arquitectura.md.
 
 Reglas:
 - No cambies el contrato ni el comportamiento de la API.
-- `/v3/api-docs` y `/swagger-ui/**` con permitAll solo si DECISIONES.md §10 lo dice; ninguna otra ruta nueva abierta.
+- Ninguna ruta nueva abierta aparte de las dos de D1.
 - El CI ejecuta exactamente `mvnw verify`; sin `-DskipTests` ni `continue-on-error`.
 - No afirmes que el CI está en verde sin el enlace a la ejecución.
 

@@ -1,7 +1,8 @@
 # Plan de tareas
 
-Reparto de trabajo por agente. Cada tarea declara **qué archivos puede tocar**: dos agentes nunca escriben en los mismos
-archivos. Las reglas de contrato y de versiones están en `docs/DECISIONES.md` (en particular la §1.1, cambios de
+Reparto de trabajo por agente. Cada tarea declara **qué archivos puede tocar**. Algunos archivos pasan por más de una
+tarea (`pom.xml`: T2 y T7; `application*.properties`: T2 y T3; `src/test/resources`: T3 y T5), pero siempre en
+secuencia, nunca en paralelo: las dependencias de abajo lo garantizan. Las reglas de contrato y de versiones están en `docs/DECISIONES.md` (en particular la §1.1, cambios de
 Spring Boot 4) y se aplican a todas las tareas.
 
 ## Dependencias
@@ -14,7 +15,9 @@ flowchart LR
   S3 --> G2{{G2}}
   G2 --> S4[S4 tests-ia]
   S4 --> H[Rouse ordena huecos.md]
+  H --> R[Rouse escribe ≥ 2 tests]
   H --> S5[S5 tests-cobertura]
+  R --> G3
   G2 --> S6[S6 front-postman]
   S5 --> G3{{G3}}
   S6 --> G3
@@ -36,18 +39,23 @@ flowchart LR
 | Tarea | Agente | Archivos que puede tocar | Requisitos | Salida verificable |
 | --- | --- | --- | --- | --- |
 | T1 Refactor POO | `refactor-poo` | `ejercicio1-refactor-equipo/src/**`, `verificar.sh`, `verificar.ps1`, `docs/ai-evidencia/s1.md` | R1, R2 (evidencia) | `verificar.ps1` y `verificar.sh` dicen "idéntica" |
-| T2 API base | `api-core` | `playlist-api/src/main/java/**/{domain,repository,dto,service,web}/**`, `application.properties` (sin seguridad), `pom.xml` (solo surefire/Mockito) | R3–R8, R10–R12 | `mvnw verify` + `curl` del contrato (con seguridad temporalmente fuera del camino del test) |
+| T2 API base | `api-core` | `playlist-api/src/main/java/**/{domain,repository,dto,service,web}/**`, `application.properties` (sin seguridad), `pom.xml` (solo surefire/Mockito), tests propios de verificación en `src/test/java/**/web/` y `**/service/` con nombres distintos a los de T4 | R3–R8, R10–R12 | `mvnw verify` con `spring-security-test` (`user(...)` + `csrf()`); `curl` solo para los GET con el usuario que genera Spring; POST/DELETE con `curl` se verifican en T3 |
 | T3 Seguridad | `seguridad` | `playlist-api/src/main/java/**/security/**`, `application*.properties`, `src/test/resources/application-test.properties` | R9, R20 (código) | `curl` 401/403/201; la app no arranca sin variables; búsqueda de secretos vacía |
 | T4 Tanda IA | `tests-ia` | `ListaReproduccionControllerTest`, `ListaReproduccionServiceTest`, `docs/ai-evidencia/s4.md` | R17 | `mvnw verify` + tanda guardada sin editar |
-| T5 Cobertura | `tests-cobertura` | `src/test/java/**` salvo los dos archivos de T4; `docs/ai-evidencia/cobertura-*.md` | R18, R19 | JaCoCo antes/después + prueba de romper y ver fallar |
+| T5a Tests propios | **Rouse** (puede apoyarse en IA) | ≥ 2 tests de `huecos.md`, en `ListasApiIntegrationTest` u otra clase acordada | R19 | Pasan, y fallan si se rompe lo que prueban; el AI-LOG dice cuáles y cómo se escribieron |
+| T5b Cobertura | `tests-cobertura` | `src/test/java/**` salvo los dos archivos de T4 y los de T5a; `docs/ai-evidencia/cobertura-*.md` | R18, R19 | JaCoCo antes/después + prueba de romper y ver fallar |
 | T6 Front + Postman | `front-postman` | `src/main/resources/static/**`, `playlist-api/postman/**`, `docs/ai-evidencia/s6.md` | R14, R15, D4 | `newman` en verde; E2E en el navegador a 375 y 1280 px |
-| T7 Docs + CI | `docs-ci` | `config/OpenApiConfig.java`, `pom.xml` (springdoc), `.github/**`, `docs/arquitectura.md` | D1, D2, D3 | Swagger UI operativo; CI verde en Ubuntu y Windows |
+| T7 Docs + CI | `docs-ci` | `config/OpenApiConfig.java`, `pom.xml` (springdoc), `SecurityConfig` (solo las 2 rutas de D1 en la cadena 3, DECISIONES.md §6), `.github/**`, `docs/arquitectura.md` | D1, D2, D3 | Swagger UI operativo; CI verde en Ubuntu y Windows |
 
-Notas para T2: el esqueleto ya incluye `spring-boot-starter-security`, así que toda ruta exige autenticación hasta T3.
-S2 verifica con `mvnw verify` (tests con `@WebMvcTest` y su propia configuración) y con `curl` usando el usuario que
-Spring genera al arrancar; **no** desactiva la seguridad en el código para probar. Además, configura Mockito como
-agente de Java en `maven-surefire-plugin` (el build actual avisa: *"Mockito is currently self-attaching… Please add
-Mockito as an agent"*).
+Notas para T2: el esqueleto ya incluye `spring-boot-starter-security`, así que toda ruta exige autenticación y CSRF está
+activo hasta T3. S2 **no** desactiva la seguridad ni CSRF para probar: sus tests usan `spring-security-test`
+(`.with(user("admin").roles("ADMIN"))` y `.with(csrf())`), y con `curl` solo comprueba los GET con el usuario que Spring
+genera al arrancar. Además, configura Mockito como agente de Java en `maven-surefire-plugin` tal como dice
+DECISIONES.md §8 (con `@{argLine}` para no perder JaCoCo) y comprueba que `jacoco.csv` no queda en cero.
+
+Notas para T3: además de la configuración, adapta los tests de verificación de T2 a la seguridad real
+(`@Import(SecurityConfig.class)`, `@ActiveProfiles("test")`, `httpBasic(...)`) y agrega `@ActiveProfiles("test")` a
+`PlaylistApiApplicationTests`; si no, fallan en cuanto el perfil base exige variables.
 
 ## Prompts de tarea
 
@@ -88,7 +96,9 @@ falla al arrancar sin variables (pega el mensaje de error).
 ```text
 Para ListaReproduccionController y ListaReproduccionService genera pruebas con JUnit 5 y Mockito: @WebMvcTest para
 POST /lists y GET /lists/{listName}, y Mockito puro para el servicio. Incluye el caso feliz y el error principal de
-cada endpoint (201 con Location, 400 nombre null, 200, 404). No agregues otros casos. Usa @MockitoBean (Boot 4).
+cada endpoint (201 con Location, 400 nombre null, 200, 404). No agregues otros casos. Usa @MockitoBean (Boot 4),
+@ActiveProfiles("test"), @Import(SecurityConfig.class) y httpBasic(...) con las credenciales de
+application-test.properties.
 Guarda este prompt y los tests tal como los generaste en docs/ai-evidencia/s4.md.
 ```
 
@@ -96,7 +106,7 @@ Guarda este prompt y los tests tal como los generaste en docs/ai-evidencia/s4.md
 ```text
 1) Ejecuta mvnw verify y copia los porcentajes reales de JaCoCo (líneas y ramas por paquete, desde
 target/site/jacoco/jacoco.csv) en docs/ai-evidencia/cobertura-antes.md. 2) Implementa los tests de
-docs/ai-evidencia/huecos.md aprobados por Rouse, en su orden de riesgo. 3) Rompe a propósito lo que prueba cada test
+docs/ai-evidencia/huecos.md aprobados por Rouse, en su orden de riesgo, salvo los que Rouse escribe (T5a). 3) Rompe a propósito lo que prueba cada test
 nuevo, confirma que falla (pega la salida) y restáuralo. 4) Mide de nuevo y guarda cobertura-despues.md. No edites la
 tanda de T4.
 ```
