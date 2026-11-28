@@ -13,10 +13,10 @@ ejecutó y la salida quedó pegada en el informe de la etapa correspondiente (`d
 | LOG | `docs/enunciado/PLANTILLA-AI-LOG.pdf` (estructura obligatoria del AI-LOG) |
 | TEO | `docs/enunciado/Teorica-Staff-III.pdf` (16 preguntas, sin ejecutar código) |
 | Correo | Correo de la convocatoria. Fuente documental que **no se versiona** (resolución de G1): sus 6 entregables se tomaron del plan de ejecución y coinciden con los 5 entregables de MIA + el repositorio de PJ. |
+| Rol | Especificación de rol del plan (Java 21, capas, excepciones centralizadas, README) |
 
 Los PDFs están en `docs/enunciado/` **solo en la copia local**: la carpeta está en `.gitignore` por la resolución P3 de G1
 (los documentos de la evaluación no se publican).
-| Rol | Especificación de rol del plan (Java 21, capas, excepciones centralizadas, README) |
 
 ## Requisitos obligatorios
 
@@ -33,7 +33,7 @@ Los PDFs están en `docs/enunciado/` **solo en la copia local**: la carpeta est�
 | R9 | Autenticación y autorización | PJ 1 | `SecurityConfig`: Basic sin sesión, roles USER (lee) y ADMIN (escribe) | Integración real 401/403 (sin `@WithMockUser`) + newman | Parcial (etapa 4: Basic + roles verificados con curl real: 401, 401 sin desafío con X-Requested-With, 403 lector, 201/204 admin; faltan tests de integración y newman) |
 | R10 | Persistencia en base de datos runtime (H2) | PJ 1 | Entidades JPA + `application.properties` | `@DataJpaTest` (cascada, UNIQUE) | Parcial (etapa 3: H2 + JPA funcionando en tests y en ejecución real; falta `@DataJpaTest`) |
 | R11 | Arquitectura en capas: controladores, servicios, repositorios, entidades, DTOs | Rol | Paquetes `web`, `service`, `repository`, `domain`, `dto` | Revisión G2 (el controlador no importa entidades ni repositorios) + diagrama | Parcial (etapa 3: capas revisadas por el orquestador; falta revisión G2) |
-| R12 | Manejo centralizado de excepciones y respuestas HTTP claras | Rol | `ManejadorErrores` (`@RestControllerAdvice`, `ProblemDetail` RFC 7807) | Tests de 400, 404, 409 y 500 comprueban `application/problem+json` | Parcial (etapa 3: 400/404/409/415 en `problem+json` verificados; falta test de 500) |
+| R12 | Manejo centralizado de excepciones y respuestas HTTP claras | Rol | `ManejadorErrores` (`@RestControllerAdvice`, `ProblemDetail` RFC 7807) | Tests de 400, 404, 409 y 500 comprueban `application/problem+json` | Parcial (etapa 3: 400/404/409 en `problem+json` verificados por test; 415 en `problem+json` solo por curl (revisión G2), el test solo comprueba el código; falta test de 500) |
 | R13 | Pruebas unitarias | PJ 1 | `src/test/**` | `mvnw verify` con la salida pegada | Parcial (etapa 3: 12 tests en verde; faltan tandas T4/T5) |
 | R14 | Cliente REST configurado entregado (Postman o similar) | PJ 1 | `playlist-api/postman/playlist-api.postman_collection.json` | `npx newman run` en verde contra perfil `dev` | Pendiente |
 | R15 | Proyecto web con formularios que interactúan con la API | PJ 2 | `src/main/resources/static/` (Vue 3 vendorizado) | Guion E2E: crear, listar, buscar, borrar + capturas | Pendiente |

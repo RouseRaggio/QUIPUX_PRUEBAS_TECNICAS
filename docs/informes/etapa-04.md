@@ -134,9 +134,48 @@ Verificaciones adicionales del agente, no repetidas por el orquestador (salida e
 2. **`/h2-console` sin barra final** responde 302 a `/h2-console/`. Es la redirección del propio servlet de H2.
 3. **Claves de los usuarios** en texto plano por variable, codificadas con BCrypt al arrancar. HTTP solo en local
    (DECISIONES §6–§7).
-4. **Mensaje del `@Pattern`.** Si un valor contiene `${`, el mensaje de error de Boot lo muestra.
+4. ~~Mensaje del `@Pattern`: si un valor contiene `${`, el mensaje de error de Boot lo muestra.~~ **Corregido por la
+   revisión G2:** `VariablesObligatorias` corta el arranque antes de que el `@Pattern` llegue a ejecutarse, y su mensaje
+   solo nombra variables. El revisor lo probó con una clave `S3cr3t${Real}Valor` y el valor no apareció en la salida.
+   El `@Pattern` queda como código que no se alcanza en ejecución (decisión pendiente en G2). Además, una clave legítima
+   que contenga `${` se rechaza con el mensaje "falta o está vacía", que es engañoso.
 5. **Slices de T4.** `@WebMvcTest` + `@Import(SecurityConfig.class)` necesitan `@ActiveProfiles("test")`, porque
    `VariablesObligatorias` también exige las propiedades del datasource.
+
+## Revisión G2
+
+Revisor: agente `revisor` (Opus, contexto limpio, sin herramientas de escritura), sobre HEAD `75a23b4`. Ejecutó él
+mismo el build, los arranques y los `curl`. **Sin hallazgos altos; los 6 ítems de G2 se cumplen.**
+
+| Ítem G2 | Veredicto | Evidencia del revisor |
+| --- | --- | --- |
+| 1. `clean verify` en verde | Cumple | `Tests run: 13, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`, `Total time: 18.249 s` |
+| 2. Contrato con evidencia real | Cumple (401/403 sin test) | `POST` admin → `201` + `Location: http://localhost:8080/lists/Lista%201`; `{"nombre":null}` → `400` con `"errores":{"nombre":"no debe estar vacío"}`; `GET /lists/No%20existe` → `404`; `DELETE` → `204`; sin credenciales → `401` + `WWW-Authenticate: Basic realm="playlist-api"`; credenciales inválidas → `401`; `POST` del lector → `403` |
+| 3. Capas | Cumple | Ningún import de `domain` ni de `repository` en `web/` (grep vacío) |
+| 4. Sin `catch` vacíos; 500 genérico registrado | Cumple (sin test) | Un único `catch` (`ListaReproduccionService.java:35`), que relanza; `handleInesperada` usa `log.error(..., ex)` |
+| 5. Sin secretos; no arranca sin variables | Cumple | `git grep` en `src/main` sin dev: solo nombres de propiedad, `${VAR}` y el `toString` enmascarado; historial de `*.properties` limpio; arranque sin variables → `exit=1` |
+| 6. Consola H2 y relajaciones | Cumple | Sin `dev`: `/h2-console/` → 403 con el ADMIN real, 401 anónimo y 401 con credenciales de dev. `csrf.disable()` solo en la cadena 2, `sameOrigin` solo en la cadena 1. `PUT /lists/x` → 403; `/actuator` → 401 |
+
+Verificaciones adicionales del revisor:
+- JSON mal formado → 400 sin detalles del parser.
+- `application/x-www-form-urlencoded` → 415, que es la base del argumento CSRF de ADR-06.
+- Pre-solicitud `OPTIONS` desde otro origen → 401 sin cabeceras CORS.
+- La respuesta autenticada de `/lists` no trae `Set-Cookie`.
+- `POST /` sin token → 403 + `Set-Cookie: JSESSIONID`: confirma la limitación 1.
+
+Hallazgos y destino:
+
+| Severidad | Hallazgo | Destino |
+| --- | --- | --- |
+| Media | Sin tests de 401/403 ni de USER leyendo; `EntradaNoAutenticada`, `AccesoDenegado` y `RespuestaProblema` sin cubrir | Candidato a `huecos.md` (Ej. 2, T5) |
+| Media | Faltaban salidas pegadas de las verificaciones extra del agente | Resuelto con la tabla de arriba |
+| Media | El test del 415 no comprueba `problem+json` (curl sí: `Content-Type 'text/plain' is not supported.`) | Candidato a `huecos.md`; la nota de R12 se matiza |
+| Media | `VariablesObligatorias` es difícil de explicar y se solapa con el `@Pattern`, que no se alcanza en ejecución | Decisión de Rouse (G2) |
+| Baja | Un `POST` sin token a la cadena 3 crea `JSESSIONID` | Decisión de Rouse (G2) |
+| Baja | `"nombre": 123` se acepta como `"123"` (coerción de Jackson) | Decisión de Rouse (G2) |
+| Baja | No hay test de "no arranca sin variables" ni de la consola cerrada fuera de dev | Candidato a `huecos.md` |
+| Baja | `GET /lists/` → `"No static resource lists."`; `GET /error` → `{"status":999}`; `Location` refleja la cabecera `Host` | Se documentan en `SEGURIDAD.md` (etapa 8) |
+| Baja | DECISIONES §3 y §11 incompletos; tabla de fuentes de TRAZABILIDAD rota; limitación 4 desactualizada | Corregido en este commit |
 
 ## Requisitos pendientes
 

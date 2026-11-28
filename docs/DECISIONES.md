@@ -121,7 +121,7 @@ Paquete base: `com.prueba.playlist`.
 | `repository` | `ListaReproduccionRepository` (`JpaRepository`) | `domain` |
 | `domain` | Entidades `ListaReproduccion`, `Cancion` | — |
 | `dto` | `ListaReproduccionDto`, `CancionDto` (`record` con anotaciones de validación) | — |
-| `security` | `SecurityConfig`, `UsuariosProperties`, manejadores 401/403 en `problem+json` | `dto` no; nada de negocio |
+| `security` | `SecurityConfig`, `UsuariosProperties`, `EntradaNoAutenticada` (401), `AccesoDenegado` (403), `RespuestaProblema` (escribe el `problem+json`), `VariablesObligatorias` (corta el arranque si falta una variable, §7) | `dto` no; nada de negocio |
 | `config` | `OpenApiConfig` (D1, después de G3) | — |
 
 Reglas: el controlador nunca importa `domain` ni `repository`; el servicio devuelve DTOs; el mapeo entidad ↔ DTO vive en
@@ -289,6 +289,7 @@ Cualquier otra exige un registro nuevo en la §12 **antes** de agregarse.
 | `spring-boot-maven-plugin` | plugin | Empaquetado y `spring-boot:run` |
 | `jacoco-maven-plugin` 0.8.16 | plugin | Cobertura real para el Ej. 2 |
 | `maven-dependency-plugin` (goal `properties`) | plugin | Ruta del jar de Mockito para usarlo como agente (§8) |
+| `maven-surefire-plugin` (versión de Boot, solo `argLine`) | plugin | `@{argLine} -javaagent:...mockito...` para no perder el agente de JaCoCo (§8) |
 
 `spring-boot-starter-validation-test`, que Initializr agrega por defecto, se quitó: ningún test usa ese slice.
 
