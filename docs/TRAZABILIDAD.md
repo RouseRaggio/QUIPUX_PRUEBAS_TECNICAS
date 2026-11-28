@@ -1,0 +1,72 @@
+# Matriz de trazabilidad
+
+Requisito → implementación → verificación → estado. Una fila solo pasa a **Verificado** cuando su verificación se
+ejecutó y la salida quedó pegada en el informe de la etapa correspondiente (`docs/informes/etapa-NN.md`). Al cierre
+(G4) cada fila queda en **Verificado** o **No verificado** (con su motivo); ninguna en Pendiente.
+
+**Fuentes**
+
+| Código | Documento |
+| --- | --- |
+| PJ | `docs/enunciado/Prueba-Java-III.pdf` (prueba práctica: API `/lists` + front) |
+| MIA | `docs/enunciado/Modulo-IA-Staff-III.pdf` (Ejercicios 1, 2 y 3 + entregables) |
+| LOG | `docs/enunciado/PLANTILLA-AI-LOG.pdf` (estructura obligatoria del AI-LOG) |
+| TEO | `docs/enunciado/Teorica-Staff-III.pdf` (16 preguntas, sin ejecutar código) |
+| Correo | Correo de la convocatoria. **No está en el repo**: sus 6 entregables se tomaron del plan de ejecución y coinciden con los 5 entregables de MIA + el repositorio de PJ. |
+| Rol | Especificación de rol del plan (Java 21, capas, excepciones centralizadas, README) |
+
+## Requisitos obligatorios
+
+| ID | Requisito | Fuente | Implementación prevista | Verificación prevista | Estado |
+| --- | --- | --- | --- | --- | --- |
+| R1 | Refactor POO de `Equipo`: clases `Equipo`, `Jugador`, separación de responsabilidades; compila y conserva el comportamiento observable | MIA Ej. 1 (1 y 3) | `ejercicio1-refactor-equipo/src/equipo/*` | `verificar.ps1` y `verificar.sh` compilan original y refactor y comparan salidas: idénticas | Pendiente |
+| R2 | AI-LOG Ej. 1: prompt usado, ≥ 1 sugerencia rechazada con motivo, ≥ 1 aceptada con motivo, explicación con mis palabras | MIA Ej. 1 (2), LOG | `AI-LOG.md` § Ej. 1 + `docs/ai-evidencia/s1.md` | Cada sugerencia citada existe en `s1.md` (revisión G3) | Pendiente |
+| R3 | API con Maven, JPA y Java 21: `POST /lists`, `GET /lists`, `GET /lists/{listName}`, `DELETE /lists/{listName}` | PJ 1, Rol | `ListaReproduccionController` → `Service` → `Repository` | Test de ciclo completo + colección Postman | Pendiente |
+| R4 | `POST` correcto → `201 Created` con la URI (`Location`) y el contenido de la lista | PJ 1 | `ListaReproduccionController#crear` | `ControllerTest` (status, `Location`, cuerpo) + newman | Pendiente |
+| R5 | Nombre inválido (p. ej. `null`) → `400 Bad Request` | PJ 1 | `@NotBlank` en el DTO + `ManejadorErrores` | `ValidacionListaTest` parametrizado (null, "", "  ", caracteres prohibidos) | Pendiente |
+| R6 | Lista inexistente → `404 Not Found` en `GET /lists/{listName}` y en `DELETE` | PJ 1 | `ListaNoEncontradaException` → 404 | `ControllerTest` + test de integración | Pendiente |
+| R7 | `DELETE` correcto → `204 No Content` | PJ 1 | `ListaReproduccionController#eliminar` | Test de integración + newman | Pendiente |
+| R8 | Representación JSON exacta: `nombre`, `descripcion`, `canciones[]` con `titulo`, `artista`, `album`, `anno`, `genero` | PJ 1 | DTOs `record` (ver contrato en `DECISIONES.md` §2) | Test de contrato con `jsonPath` sobre todos los campos | Pendiente |
+| R9 | Autenticación y autorización | PJ 1 | `SecurityConfig`: Basic sin sesión, roles USER (lee) y ADMIN (escribe) | Integración real 401/403 (sin `@WithMockUser`) + newman | Pendiente |
+| R10 | Persistencia en base de datos runtime (H2) | PJ 1 | Entidades JPA + `application.properties` | `@DataJpaTest` (cascada, UNIQUE) | Pendiente |
+| R11 | Arquitectura en capas: controladores, servicios, repositorios, entidades, DTOs | Rol | Paquetes `web`, `service`, `repository`, `domain`, `dto` | Revisión G2 (el controlador no importa entidades ni repositorios) + diagrama | Pendiente |
+| R12 | Manejo centralizado de excepciones y respuestas HTTP claras | Rol | `ManejadorErrores` (`@RestControllerAdvice`, `ProblemDetail` RFC 7807) | Tests de 400, 404, 409 y 500 comprueban `application/problem+json` | Pendiente |
+| R13 | Pruebas unitarias | PJ 1 | `src/test/**` | `mvnw verify` con la salida pegada | Pendiente |
+| R14 | Cliente REST configurado entregado (Postman o similar) | PJ 1 | `playlist-api/postman/playlist-api.postman_collection.json` | `npx newman run` en verde contra perfil `dev` | Pendiente |
+| R15 | Proyecto web con formularios que interactúan con la API | PJ 2 | `src/main/resources/static/` (Vue 3 vendorizado) | Guion E2E: crear, listar, buscar, borrar + capturas | Pendiente |
+| R16 | Repositorio GitLab/GitHub con los commits visibles | PJ (nota) | Repositorio en GitHub | `git log --oneline` en el informe final + URL | Pendiente |
+| R17 | Tests generados con IA de al menos `POST /lists` y `GET /lists/{listName}` (controlador o servicio), agregados al proyecto | MIA Ej. 2 (1) | `ListaReproduccionControllerTest`, `ListaReproduccionServiceTest` | `mvnw verify` + prompt y tanda original en `docs/ai-evidencia/s4.md` | Pendiente |
+| R18 | Análisis de cobertura de los tests generados y escenarios importantes faltantes | MIA Ej. 2 (2) | AI-LOG § Ej. 2 + `docs/ai-evidencia/huecos.md` | Reportes JaCoCo reales antes y después | Pendiente |
+| R19 | ≥ 2 tests faltantes implementados, en el proyecto y pasando | MIA Ej. 2 (3), Correo | `ListasApiIntegrationTest`, `ValidacionListaTest`, `ListaReproduccionRepositoryTest` | `mvnw verify` + romper a propósito y ver fallar | Pendiente |
+| R20 | Ej. 3: respuesta de la IA pegada, evaluación crítica de riesgos y cómo se corrige | MIA Ej. 3 | `SEGURIDAD.md` + AI-LOG § Ej. 3 + config de seguridad | Búsqueda de secretos vacía fuera de `dev`/`test`; la app no arranca sin variables; consola H2 cerrada fuera de `dev` | Pendiente |
+| R21 | `AI-LOG.md` completo y honesto según la plantilla (encabezado, 3 ejercicios, reflexión final, autoría) | MIA Entregable 4, LOG | `AI-LOG.md` | Revisión G4: ninguna sección vacía ni borrador; porcentajes = JaCoCo | Pendiente |
+| R22 | README con instalación, arquitectura, pruebas y sección **"Autoría IA"** | MIA Entregable 5, Correo, Rol | `README.md` | Clon limpio en Windows siguiendo solo el README | Pendiente |
+| R23 | Prueba teórica: 16 preguntas respondidas razonando, sin ejecutar código | TEO | `TEORICA.md` (escrita a mano por Rouse) | 16/16 respondidas; si se pide revisión a una IA, queda anotado en el AI-LOG | Pendiente |
+
+## Diferenciadores (solo después de G3)
+
+| ID | Diferenciador | Implementación prevista | Verificación prevista | Estado |
+| --- | --- | --- | --- | --- |
+| D1 | OpenAPI 3 + Swagger UI con esquema Basic | `springdoc-openapi` + `OpenApiConfig` | `/v3/api-docs` → 200; Swagger UI autentica y ejecuta | Pendiente |
+| D2 | CI en GitHub Actions (Ubuntu y Windows) + JaCoCo como artefacto | `.github/workflows/ci.yml` | Ejecución en verde en ambos sistemas (enlace en el README) | Pendiente |
+| D3 | Diagramas de capas y entidad-relación | Mermaid en `README.md` y `docs/arquitectura.md` | Se dibujan en GitHub | Pendiente |
+| D4 | Front moderno, responsive y accesible | `static/styles.css` | Revisión a 375 px y 1280 px; navegación con teclado | Pendiente |
+| D5 | Historial de commits profesional | Conventional Commits, un cambio lógico por commit | `git log` revisado en G4 | Pendiente |
+
+## Cobertura de la matriz por fuente
+
+| Fuente | Puntos del documento | Filas |
+| --- | --- | --- |
+| PJ 1 (API) | 4 operaciones, 201/400/404/204, JSON, autenticación/autorización, H2, cliente REST, pruebas unitarias | R3–R10, R13, R14 |
+| PJ 2 (web) | Formularios que interactúan con la API | R15 |
+| PJ nota | Repositorio con commits | R16 |
+| MIA Ej. 1 | Refactor, prompt, rechazada, aceptada, compila y mismo comportamiento | R1, R2 |
+| MIA Ej. 2 | Tests IA (POST, GET/{listName}), análisis de cobertura, ≥ 2 tests propios pasando | R17, R18, R19 |
+| MIA Ej. 3 | Respuesta pegada, riesgos, corrección | R20 |
+| MIA Entregables 1–5 | Refactor, tests, análisis de seguridad, AI-LOG, "Autoría IA" | R1, R17–R19, R20, R21, R22 |
+| LOG | Encabezado, secciones por ejercicio, reflexión final, autoría | R2, R18, R20, R21 |
+| TEO | Preguntas 1–16 | R23 |
+| Rol | Java 21, capas, excepciones centralizadas, README | R3, R11, R12, R22 |
+
+Ningún punto de los documentos queda sin fila. R23 se agregó respecto del plan original, que no tenía fila para la
+teórica.
