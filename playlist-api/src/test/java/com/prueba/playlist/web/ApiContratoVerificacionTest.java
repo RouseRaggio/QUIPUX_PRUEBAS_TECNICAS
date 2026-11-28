@@ -1,8 +1,7 @@
 package com.prueba.playlist.web;
 
 import static org.hamcrest.Matchers.hasItem;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,23 +15,30 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
- * Prueba de aceptación de la tarea T2 (DECISIONES.md §8). Antes de T3 no hay SecurityConfig: la seguridad por defecto
- * de Boot sigue activa, así que se autentica con spring-security-test (user + csrf). T3 reemplaza estas líneas.
+ * Prueba de aceptación de la tarea T2 (DECISIONES.md §8). Desde T3 se autentica contra la seguridad real
+ * (SecurityConfig) con HTTP Basic y las credenciales ficticias de application-test.properties; la cadena de la API
+ * no usa CSRF.
  * Cada test usa un nombre de lista propio porque todos comparten el contexto y la base H2 en memoria.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 class ApiContratoVerificacionTest {
+
+    /** Usuario ADMIN de application-test.properties. */
+    private static final RequestPostProcessor ADMIN = httpBasic("admin-test", "ficticia-admin-test");
 
     @Autowired
     private MockMvc mvc;
 
     private static MockHttpServletRequestBuilder crearLista(String json) {
-        return post("/lists").with(user("admin").roles("ADMIN")).with(csrf())
+        return post("/lists").with(ADMIN)
                 .contentType(MediaType.APPLICATION_JSON).content(json);
     }
 
@@ -132,7 +138,7 @@ class ApiContratoVerificacionTest {
     @Test
     void getListasDevuelve200() throws Exception {
         mvc.perform(crearLista(listaSimple("Para listar"))).andExpect(status().isCreated());
-        mvc.perform(get("/lists").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/lists").with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nombre", hasItem("Para listar")));
     }
@@ -140,7 +146,7 @@ class ApiContratoVerificacionTest {
     @Test
     void getPorNombreDevuelve200() throws Exception {
         mvc.perform(crearLista(listaSimple("Para obtener"))).andExpect(status().isCreated());
-        mvc.perform(get("/lists/{nombre}", "Para obtener").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/lists/{nombre}", "Para obtener").with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Para obtener"))
                 .andExpect(jsonPath("$.descripcion").value("d"));
@@ -148,7 +154,7 @@ class ApiContratoVerificacionTest {
 
     @Test
     void getInexistenteDevuelve404() throws Exception {
-        mvc.perform(get("/lists/{nombre}", "No existe").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/lists/{nombre}", "No existe").with(ADMIN))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404));
@@ -157,23 +163,23 @@ class ApiContratoVerificacionTest {
     @Test
     void deleteDevuelve204SinCuerpo() throws Exception {
         mvc.perform(crearLista(listaSimple("Para borrar"))).andExpect(status().isCreated());
-        mvc.perform(delete("/lists/{nombre}", "Para borrar").with(user("admin").roles("ADMIN")).with(csrf()))
+        mvc.perform(delete("/lists/{nombre}", "Para borrar").with(ADMIN))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
-        mvc.perform(get("/lists/{nombre}", "Para borrar").with(user("admin").roles("ADMIN")))
+        mvc.perform(get("/lists/{nombre}", "Para borrar").with(ADMIN))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void deleteInexistenteDevuelve404() throws Exception {
-        mvc.perform(delete("/lists/{nombre}", "Nunca creada").with(user("admin").roles("ADMIN")).with(csrf()))
+        mvc.perform(delete("/lists/{nombre}", "Nunca creada").with(ADMIN))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
     @Test
     void postConTextPlainDevuelve415() throws Exception {
-        mvc.perform(post("/lists").with(user("admin").roles("ADMIN")).with(csrf())
+        mvc.perform(post("/lists").with(ADMIN)
                         .contentType(MediaType.TEXT_PLAIN).content(listaSimple("Texto plano")))
                 .andExpect(status().isUnsupportedMediaType());
     }
