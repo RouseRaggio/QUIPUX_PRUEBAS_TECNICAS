@@ -1,0 +1,37 @@
+# Build
+target/
+build/
+out/
+*.class
+
+# Maven Wrapper (se descarga solo; no se versiona el jar)
+.mvn/wrapper/maven-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated
+.sts4-cache/
+
+# Node (newman vía npx)
+node_modules/
+
+# Entorno local y secretos: nunca se versionan
+.env
+.env.*
+*.local.properties
+.claude/settings.local.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Entregable empaquetado
+*.zip

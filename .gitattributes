@@ -1,0 +1,17 @@
+# Normaliza finales de línea para que el proyecto funcione igual en Windows y en Linux (CI).
+* text=auto
+
+# Scripts de shell: siempre LF (si llevan CRLF, fallan en Linux con "\r: command not found").
+mvnw     text eol=lf
+*.sh     text eol=lf
+
+# Scripts de Windows: siempre CRLF.
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+*.ps1    text eol=crlf
+
+# Binarios.
+*.pdf    binary
+*.png    binary
+*.jpg    binary
+*.jar    binary
