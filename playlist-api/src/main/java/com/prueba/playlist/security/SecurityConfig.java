@@ -17,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -103,7 +104,10 @@ public class SecurityConfig {
 
     /**
      * Cadena 3: todo lo demás. Solo el cascarón del front y /error son públicos (los datos exigen credenciales);
-     * el resto, denyAll. CSRF queda activo (valor por defecto).
+     * el resto, denyAll. CSRF sigue activo, pero el token se guarda en una cookie y no en la sesión (P7, G2): con el
+     * repositorio por defecto, un POST sin token creaba un JSESSIONID aunque la política sea STATELESS. La cookie queda
+     * HttpOnly (constructor por defecto, sin {@code withHttpOnlyFalse()}): ningún JavaScript necesita leer el token,
+     * porque el front solo llama a /lists (cadena 2, sin CSRF).
      */
     @Bean
     @Order(3)
@@ -112,7 +116,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/", "/index.html", "/favicon.ico", "/assets/**", "/vendor/**", "/error")
                         .permitAll()
-                        .anyRequest().denyAll());
+                        .anyRequest().denyAll())
+                .csrf(c -> c.csrfTokenRepository(new CookieCsrfTokenRepository()));
         return comun(http);
     }
 
