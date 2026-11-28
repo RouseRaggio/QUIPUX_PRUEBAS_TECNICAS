@@ -3,6 +3,7 @@ package com.prueba.playlist.dto;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -18,5 +19,6 @@ public record ListaReproduccionDto(
                 message = "contiene caracteres no permitidos (/, barra invertida, %, ; o de control) o es '.' o '..'")
         String nombre,
         @Size(max = 500, message = "no debe superar {max} caracteres") String descripcion,
-        @Size(max = 100, message = "no debe tener más de {max} canciones") List<@Valid CancionDto> canciones) {
+        @Size(max = 100, message = "no debe tener más de {max} canciones")
+        List<@NotNull(message = "no debe ser nulo") @Valid CancionDto> canciones) {
 }

@@ -101,6 +101,18 @@ class ApiContratoVerificacionTest {
     }
 
     @Test
+    void cancionNullDevuelve400() throws Exception {
+        // P5 (DECISIONES.md §2.1 y §13): un elemento null dentro de "canciones" es un error del cliente.
+        mvc.perform(crearLista("""
+                        {"nombre": "Con cancion null", "canciones": [null]}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errores['canciones[0]']").value("no debe ser nulo"));
+    }
+
+    @Test
     void nombreConBarraDevuelve400() throws Exception {
         mvc.perform(crearLista(listaSimple("a/b")))
                 .andExpect(status().isBadRequest())

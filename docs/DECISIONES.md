@@ -58,7 +58,7 @@ Copia campo por campo del PDF (`Prueba-Java-III.pdf`, p. 1–2). Todos los campo
 | --- | --- | --- |
 | `nombre` | string | Obligatorio: no nulo, no vacío, no solo espacios; máx. 100; sin `/ \ % ;`, sin caracteres de control (`\p{Cntrl}`, U+2028, U+2029) y distinto de `.` y `..` (ver ADR-05). Sensible a mayúsculas. Se guarda tal cual (sin `trim`). Único. |
 | `descripcion` | string | Opcional; máx. 500. Si no llega, se guarda y se devuelve `null`. |
-| `canciones` | array | Opcional; si llega `null` u omitido se trata como `[]`; máx. 100 elementos; se conserva el orden. |
+| `canciones` | array | Opcional; si llega `null` u omitido se trata como `[]`; máx. 100 elementos; se conserva el orden. Un **elemento** `null` dentro del array → 400 con el campo `canciones[i]` (P5). |
 | `canciones[].titulo` | string | Opcional; máx. 200 (P1 resuelta: el ejemplo literal del PDF, con todos los campos en `""`, debe devolver 201). |
 | `canciones[].artista` | string | Opcional; máx. 200. |
 | `canciones[].album` | string | Opcional; máx. 200. |
@@ -386,4 +386,4 @@ Preguntas tal como se plantearon:
 | P2 | ¿Spring Boot 4.1.3 en lugar de 3.5.x? | **Sí** (ADR-01). |
 | P3 | ¿Los PDFs del enunciado se versionan en el repositorio público? | Se copiaron a `docs/enunciado/` porque el plan lo pide. Si el repositorio será público, confirmar que la empresa no lo prohíbe; si hay duda, se quitan antes del primer `push`. |
 | P4 | Paquete base `com.prueba.playlist`. | Neutro; se puede cambiar ahora sin coste. |
-| P5 (etapa 3) | ¿Qué hacer con un elemento `null` dentro de `canciones` (`"canciones": [null]`)? Hoy terminaría en un 500 genérico. | **400** con `@NotNull` en el elemento (`List<@NotNull @Valid CancionDto>`): es un error del cliente y debe decirse con claridad. Alternativa: ignorar los `null` en silencio. **Pendiente de Rouse.** |
+| P5 (etapa 3) | ¿Qué hacer con un elemento `null` dentro de `canciones` (`"canciones": [null]`)? Hoy terminaría en un 500 genérico. | **400** con `@NotNull` en el elemento (`List<@NotNull @Valid CancionDto>`): es un error del cliente y debe decirse con claridad. Alternativa descartada: ignorar los `null` en silencio. **Resuelta por Rouse (28-nov-2026): 400 con `@NotNull`.** |

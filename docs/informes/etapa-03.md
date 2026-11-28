@@ -120,7 +120,39 @@ reales. El contrato de escritura queda cubierto por `ApiContratoVerificacionTest
    (`"canciones": [null]`). Según el código, `@Valid` lo deja pasar, el mapper lanza `NullPointerException` y la
    respuesta es un 500 genérico. No se ejecutó. Decide Rouse.
 
+## Cambio P5 — elemento `null` en `canciones` → 400
+
+Rouse resolvió P5: 400 con Bean Validation y sin volver obligatorios los campos de la canción. `api-core` (Opus) lo
+hizo primero con el test y después con el código:
+1. Agregó `cancionNullDevuelve400` (test de integración `@SpringBootTest`) y lo ejecutó contra el código anterior:
+   falló como se esperaba.
+2. Cambió `ListaReproduccionDto` a `List<@NotNull(message = "no debe ser nulo") @Valid CancionDto> canciones`.
+   `ManejadorErrores` no necesitó cambios: el error llega como campo `canciones[0]`.
+
+Salida en rojo (ejecutada por el agente, antes del cambio):
+```
+java.lang.NullPointerException: Cannot invoke "com.prueba.playlist.dto.CancionDto.titulo()" because "c" is null
+	at com.prueba.playlist.service.ListaReproduccionMapper.lambda$aEntidad$0(ListaReproduccionMapper.java:17)
+           Status = 500
+[ERROR]   ApiContratoVerificacionTest.cancionNullDevuelve400:109 Status expected:<400> but was:<500>
+[ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+```
+
+Verificación independiente del orquestador (`.\mvnw.cmd -B clean verify`, 28-nov-2026 17:35):
+```
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.272 s -- in com.prueba.playlist.PlaylistApiApplicationTests
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.055 s -- in com.prueba.playlist.web.ApiContratoVerificacionTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  18.113 s
+```
+Diff de producción: una sola línea del `record` más su import. Los campos de `CancionDto` siguen opcionales.
+
 ## Limitaciones conocidas
+
+- P5 solo se prueba con `[null]` en la posición 0; un `null` mezclado con canciones válidas debería dar
+  `canciones[i]`, pero no se ejecutó.
 
 - La ruta de carrera (violación de `uk_lista_nombre` durante `saveAndFlush`) y el 500 inesperado no están cubiertos
   por tests: son candidatos para `huecos.md` (Ej. 2).

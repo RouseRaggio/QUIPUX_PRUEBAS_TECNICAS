@@ -154,3 +154,92 @@ com.prueba.playlist.web,ManejadorErrores            5, 14
   (`ListaReproduccionService` 13 líneas sin cubrir, `ManejadorErrores` 5); son candidatos para `huecos.md` (T5).
 - Los tests usan `user(...)` + `csrf()` sobre la seguridad por defecto de Boot; T3 los adapta a `SecurityConfig`.
 - La aplicación no se arrancó ni se probó con `curl` (precisión 5).
+
+## Cambio P5
+
+### Prompt literal
+
+```text
+Tarea T2, cambio acotado P5. Repositorio C:\Users\User\Downloads\QUIPUX (Windows, PowerShell; usa .\mvnw.cmd desde playlist-api). Rouse resolvió la pregunta P5 de docs/DECISIONES.md (§2.1 y §13): un elemento null dentro de "canciones" (p. ej. {"nombre":"X","canciones":[null]}) debe devolver 400 Bad Request en application/problem+json con el campo del elemento en "errores" (p. ej. "canciones[0]"), en vez del 500 actual.
+
+Haz solo esto:
+1. En playlist-api/src/main/java/com/prueba/playlist/dto/ListaReproduccionDto.java cambia el tipo del componente a List<@NotNull(message = "no debe ser nulo") @Valid CancionDto>. No cambies nada más del contrato.
+2. Antes de cambiar el código, agrega a playlist-api/src/test/java/com/prueba/playlist/web/ApiContratoVerificacionTest.java un test `cancionNullDevuelve400` (mismo estilo que los existentes: user("admin").roles("ADMIN") + csrf()) que espere 400, contentTypeCompatibleWith(APPLICATION_PROBLEM_JSON) y que "errores" contenga una clave para el elemento nulo (verifica el nombre real de la clave que produce Spring, p. ej. "canciones[0]", y asígnalo en el test). Ejecuta .\mvnw.cmd -B verify y pega la salida mostrando que ese test FALLA con el código actual (debería dar 500).
+3. Aplica el cambio del punto 1, ejecuta .\mvnw.cmd -B verify y pega la salida (Tests run por clase y BUILD).
+4. Si el mapa "errores" no recoge el error del elemento (por cómo ManejadorErrores lee getFieldErrors), explica la causa y haz el ajuste mínimo en ManejadorErrores, justificándolo.
+5. Añade al final de docs/ai-evidencia/api-core.md una sección "Cambio P5" con este prompt literal, lo que hiciste y las salidas. No hagas commits. No toques otros archivos.
+Devuelve informe: archivos tocados, comandos, salida real del fallo previo y del verde final, limitaciones.
+```
+
+### Lo que se hizo
+
+1. **Test primero (rojo).** Se añadió `cancionNullDevuelve400` a `ApiContratoVerificacionTest`, con el helper
+   `crearLista` (`user("admin").roles("ADMIN")` + `csrf()`). Cuerpo: `{"nombre": "Con cancion null", "canciones": [null]}`
+   (nombre propio, porque los tests comparten la base H2). Espera `400`, `application/problem+json`, `$.status == 400`
+   y `$.errores['canciones[0]'] == "no debe ser nulo"`. Se usa la notación con corchetes y comillas de JsonPath porque
+   la clave literal contiene `[0]`; con `$.errores.canciones[0]` JsonPath buscaría un array `canciones` dentro de
+   `errores`.
+2. **Cambio en el DTO.** `ListaReproduccionDto.canciones` pasa a
+   `List<@NotNull(message = "no debe ser nulo") @Valid CancionDto>` (más el `import jakarta.validation.constraints.NotNull`).
+   El `@Size(max = 100, ...)` del componente se mantiene igual; solo se partió en dos líneas por longitud.
+3. **ManejadorErrores: sin cambios.** El punto 4 no hizo falta. La restricción de elemento de contenedor genera la
+   ruta de propiedad `canciones[0]`; `SpringValidatorAdapter` la convierte en un `FieldError` con campo `canciones[0]`,
+   así que `getBindingResult().getFieldErrors()` ya la recoge y `errores` la publica con esa clave. Lo demuestra que
+   el test, que exige esa clave y ese mensaje exactos, pasa (ver salida en verde).
+
+Nombre real de la clave: `canciones[0]`. Se comprobó porque la aserción
+`jsonPath("$.errores['canciones[0]']").value("no debe ser nulo")` pasa; no se volcó el cuerpo de la respuesta en verde.
+
+**Alternativas descartadas:** ignorar en silencio los `null` del array (lo descartó Rouse en P5); filtrar los `null`
+en `ListaReproduccionMapper` (escondería el error del cliente y además tocaría un archivo fuera del alcance); ajustar
+`ManejadorErrores` para leer las violaciones de contenedor (no hizo falta, ver punto 3).
+
+### Salida en rojo (antes del cambio del DTO): `.\mvnw.cmd -B verify`
+
+Causa del 500, registrada por `ManejadorErrores.handleInesperada`:
+
+```text
+2026-11-28T17:33:27.916-05:00 ERROR 13984 --- [playlist-api] [           main] c.prueba.playlist.web.ManejadorErrores   : Error inesperado al procesar la petici�n
+
+java.lang.NullPointerException: Cannot invoke "com.prueba.playlist.dto.CancionDto.titulo()" because "c" is null
+	at com.prueba.playlist.service.ListaReproduccionMapper.lambda$aEntidad$0(ListaReproduccionMapper.java:17) ~[classes/:na]
+```
+
+Respuesta de MockMvc y resultado:
+
+```text
+           Status = 500
+             Body = {"detail":"Error interno del servidor","instance":"/lists","status":500,"title":"Internal Server Error"}
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.370 s -- in com.prueba.playlist.PlaylistApiApplicationTests
+[ERROR] Tests run: 12, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 1.706 s <<< FAILURE! -- in com.prueba.playlist.web.ApiContratoVerificacionTest
+[ERROR] com.prueba.playlist.web.ApiContratoVerificacionTest.cancionNullDevuelve400 -- Time elapsed: 0.060 s <<< FAILURE!
+java.lang.AssertionError: Status expected:<400> but was:<500>
+[ERROR] Failures: 
+[ERROR]   ApiContratoVerificacionTest.cancionNullDevuelve400:109 Status expected:<400> but was:<500>
+[ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] BUILD FAILURE
+[INFO] Total time:  13.190 s
+[INFO] Finished at: 2026-11-28T17:33:28-05:00
+```
+
+### Salida en verde (después del cambio): `.\mvnw.cmd -B verify`
+
+```text
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.392 s -- in com.prueba.playlist.PlaylistApiApplicationTests
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.638 s -- in com.prueba.playlist.web.ApiContratoVerificacionTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  14.161 s
+[INFO] Finished at: 2026-11-28T17:34:03-05:00
+```
+
+### Limitaciones
+
+- Solo se prueba `[null]` en la posición 0; no hay test para un `null` en otra posición ni mezclado con canciones
+  válidas (por la ruta de propiedad debería dar `canciones[i]`, pero no se ejecutó).
+- No se volcó el cuerpo completo de la respuesta 400 en verde; la clave y el mensaje se verifican solo con la aserción
+  JsonPath.
+- El texto "petici�n" del log es un problema de codificación de la consola de Windows al redirigir la salida, no del
+  código.
+- La sección 7 de este documento todavía describe P5 como ambigüedad abierta; queda resuelta por este cambio.
+- No se hizo commit (lo indica el prompt).
