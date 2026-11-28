@@ -205,7 +205,10 @@ Variables de entorno:
 | `DB_URL`, `DB_USUARIO`, `DB_CLAVE` | `spring.datasource.url` / `.username` / `.password` (`DB_URL` es para H2 en memoria: con `ddl-auto=create-drop`, apuntarla a una base real la borraría; se advierte en un comentario junto a la propiedad) |
 
 `UsuariosProperties` es un `@ConfigurationProperties("app.seguridad")` con `@Validated` y `@NotBlank` en cada campo: un
-valor vacío también impide el arranque. La clave llega en texto plano por variable y se codifica con BCrypt al arrancar
+valor vacío también impide el arranque. **Corrección de la etapa 4:** "sin valor por defecto → no arranca" no basta,
+porque Boot enlaza un `${VAR}` sin resolver como texto literal en `@ConfigurationProperties`. Por eso hay además un
+`@Pattern` que rechaza `${` y un `BeanFactoryPostProcessor` (`VariablesObligatorias`) que corta el arranque antes de
+crear beans y nombra las variables que faltan (`fallos.md` #12). La clave llega en texto plano por variable y se codifica con BCrypt al arrancar
 (limitación documentada: en producción se usaría un proveedor de identidad o un hash precalculado).
 
 ## 8. Pruebas
