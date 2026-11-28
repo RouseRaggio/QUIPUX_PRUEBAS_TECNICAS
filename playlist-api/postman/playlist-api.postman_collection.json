@@ -1,0 +1,701 @@
+{
+  "info": {
+    "_postman_id": "6f1d2c1e-5b7a-4c8e-9f3a-2d4b6e8a0c11",
+    "name": "playlist-api",
+    "description": "Colección de la API de listas de reproducción (contrato en docs/DECISIONES.md §2).\n\nEjecutar en orden contra la app en perfil dev (desde playlist-api):\n  java -jar target/playlist-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev\n  npx --yes newman@6.2.3 run postman/playlist-api.postman_collection.json\n\nVariables de colección:\n- baseUrl: http://localhost:8080\n- adminUser / adminPass: usuario con rol ADMIN (crea y borra).\n- lectorUser / lectorPass: usuario con rol USER (solo lee).\n- listName / listNameEnc: las calcula el request 01 (nombre con espacio y sufijo único, para poder repetir la\n  ejecución; listNameEnc = encodeURIComponent(listName), así el espacio viaja como %20).\n\nSOLO LOCAL: los valores de adminUser/adminPass y lectorUser/lectorPass son los de demostración de\nsrc/main/resources/application-dev.properties (marcados \"# SOLO LOCAL — no usar fuera de este equipo\"). No son\ncredenciales reales. Contra cualquier otro entorno, sustitúyelos con --env-var o con un environment de Postman sin\nversionar, y usa HTTPS (Basic viaja en Base64).\n\nAuth: Basic por request con esas variables; el request 08 (401) usa noauth.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Crear lista (ADMIN) -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Nombre con espacio y sufijo único: la colección se puede ejecutar varias veces contra la misma instancia.",
+              "const nombre = 'Lista Postman ' + Date.now();",
+              "pm.collectionVariables.set('listName', nombre);",
+              "// El nombre viaja en la ruta: se codifica (espacio -> %20) como lo hace el front.",
+              "pm.collectionVariables.set('listNameEnc', encodeURIComponent(nombre));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "pm.test('Location absoluta y codificada', function () {",
+              "    const esperado = pm.collectionVariables.get('baseUrl') + '/lists/' + pm.collectionVariables.get('listNameEnc');",
+              "    pm.expect(pm.response.headers.get('Location')).to.eql(esperado);",
+              "    pm.expect(pm.response.headers.get('Location')).to.include('%20');",
+              "});",
+              "pm.test('Content-Type application/json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+              "});",
+              "pm.test('Cuerpo = la lista creada, sin id interno', function () {",
+              "    const l = pm.response.json();",
+              "    pm.expect(l.nombre).to.eql(pm.collectionVariables.get('listName'));",
+              "    pm.expect(l.descripcion).to.eql('Lista creada desde la colección Postman');",
+              "    pm.expect(l.canciones).to.have.lengthOf(2);",
+              "    pm.expect(l.canciones[0]).to.eql({ titulo: 'Bohemian Rhapsody', artista: 'Queen', album: 'A Night at the Opera', anno: '1975', genero: 'Rock' });",
+              "    pm.expect(l).to.not.have.property('id');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{listName}}\",\n  \"descripcion\": \"Lista creada desde la colección Postman\",\n  \"canciones\": [\n    { \"titulo\": \"Bohemian Rhapsody\", \"artista\": \"Queen\", \"album\": \"A Night at the Opera\", \"anno\": \"1975\", \"genero\": \"Rock\" },\n    { \"titulo\": \"\", \"artista\": \"\", \"album\": \"\", \"anno\": \"\", \"genero\": \"\" }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lists",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists"
+          ]
+        }
+      }
+    },
+    {
+      "name": "02 Crear duplicada (ADMIN) -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 409 Conflict', function () {",
+              "    pm.response.to.have.status(409);",
+              "});",
+              "pm.test('Content-Type application/problem+json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "});",
+              "pm.test('problem+json con title, status, detail e instance', function () {",
+              "    const p = pm.response.json();",
+              "    pm.expect(p.status).to.eql(409);",
+              "    pm.expect(p.title).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.detail).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.instance).to.be.a('string').and.not.empty;",
+              "});",
+              "pm.test('Sin mapa errores (solo en 400 de validación)', function () {",
+              "    pm.expect(pm.response.json()).to.not.have.property('errores');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"{{listName}}\",\n  \"descripcion\": \"Lista creada desde la colección Postman\",\n  \"canciones\": [\n    { \"titulo\": \"Bohemian Rhapsody\", \"artista\": \"Queen\", \"album\": \"A Night at the Opera\", \"anno\": \"1975\", \"genero\": \"Rock\" },\n    { \"titulo\": \"\", \"artista\": \"\", \"album\": \"\", \"anno\": \"\", \"genero\": \"\" }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lists",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists"
+          ]
+        }
+      }
+    },
+    {
+      "name": "03 Crear con nombre null (ADMIN) -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Content-Type application/problem+json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "});",
+              "pm.test('errores.nombre presente y detail de validación', function () {",
+              "    const p = pm.response.json();",
+              "    pm.expect(p.status).to.eql(400);",
+              "    pm.expect(p.detail).to.eql('La petición tiene campos inválidos');",
+              "    pm.expect(p.errores).to.be.an('object');",
+              "    pm.expect(p.errores.nombre).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": null,\n  \"descripcion\": \"Sin nombre\",\n  \"canciones\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lists",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists"
+          ]
+        }
+      }
+    },
+    {
+      "name": "04 Listar (USER) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Array que contiene la lista creada', function () {",
+              "    const listas = pm.response.json();",
+              "    pm.expect(listas).to.be.an('array');",
+              "    const nombres = listas.map(function (l) { return l.nombre; });",
+              "    pm.expect(nombres).to.include(pm.collectionVariables.get('listName'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{lectorUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{lectorPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lists",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists"
+          ]
+        }
+      }
+    },
+    {
+      "name": "05 Obtener por nombre (USER) -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Devuelve la lista con sus canciones en orden', function () {",
+              "    const l = pm.response.json();",
+              "    pm.expect(l.nombre).to.eql(pm.collectionVariables.get('listName'));",
+              "    pm.expect(l.canciones).to.have.lengthOf(2);",
+              "    pm.expect(l.canciones[0].titulo).to.eql('Bohemian Rhapsody');",
+              "    pm.expect(l.canciones[1].titulo).to.eql('');",
+              "});",
+              "pm.test('Campos en el orden del contrato', function () {",
+              "    pm.expect(Object.keys(pm.response.json())).to.eql(['nombre', 'descripcion', 'canciones']);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{lectorUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{lectorPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lists/{{listNameEnc}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists",
+            "{{listNameEnc}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "06 Obtener inexistente (USER) -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Content-Type application/problem+json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "});",
+              "pm.test('problem+json con title, status, detail e instance', function () {",
+              "    const p = pm.response.json();",
+              "    pm.expect(p.status).to.eql(404);",
+              "    pm.expect(p.title).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.detail).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.instance).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{lectorUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{lectorPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lists/No%20existe%20{{listNameEnc}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists",
+            "No%20existe%20{{listNameEnc}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "07 Crear con rol USER -> 403",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 403 Forbidden', function () {",
+              "    pm.response.to.have.status(403);",
+              "});",
+              "pm.test('Content-Type application/problem+json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "});",
+              "pm.test('problem+json con title, status, detail e instance', function () {",
+              "    const p = pm.response.json();",
+              "    pm.expect(p.status).to.eql(403);",
+              "    pm.expect(p.title).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.detail).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.instance).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{lectorUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{lectorPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Lista del lector {{listName}}\",\n  \"canciones\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/lists",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists"
+          ]
+        }
+      }
+    },
+    {
+      "name": "08 Listar sin credenciales -> 401",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401 Unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "});",
+              "pm.test('Content-Type application/problem+json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "});",
+              "pm.test('problem+json con title, status, detail e instance', function () {",
+              "    const p = pm.response.json();",
+              "    pm.expect(p.status).to.eql(401);",
+              "    pm.expect(p.title).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.detail).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.instance).to.be.a('string').and.not.empty;",
+              "});",
+              "pm.test('WWW-Authenticate Basic (la petición no lleva X-Requested-With)', function () {",
+              "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.include('Basic');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lists",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists"
+          ]
+        }
+      }
+    },
+    {
+      "name": "09 Borrar (ADMIN) -> 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204 No Content', function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "pm.test('Sin cuerpo', function () {",
+              "    pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lists/{{listNameEnc}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists",
+            "{{listNameEnc}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10 Borrar de nuevo (ADMIN) -> 404",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 404 Not Found', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Content-Type application/problem+json', function () {",
+              "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "});",
+              "pm.test('problem+json con title, status, detail e instance', function () {",
+              "    const p = pm.response.json();",
+              "    pm.expect(p.status).to.eql(404);",
+              "    pm.expect(p.title).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.detail).to.be.a('string').and.not.empty;",
+              "    pm.expect(p.instance).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{adminUser}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{adminPass}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json, application/problem+json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lists/{{listNameEnc}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lists",
+            "{{listNameEnc}}"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "adminUser",
+      "value": "admin",
+      "type": "string",
+      "description": "SOLO LOCAL (perfil dev)"
+    },
+    {
+      "key": "adminPass",
+      "value": "admin-demo-solo-local",
+      "type": "string",
+      "description": "SOLO LOCAL (perfil dev)"
+    },
+    {
+      "key": "lectorUser",
+      "value": "lector",
+      "type": "string",
+      "description": "SOLO LOCAL (perfil dev)"
+    },
+    {
+      "key": "lectorPass",
+      "value": "lector-demo-solo-local",
+      "type": "string",
+      "description": "SOLO LOCAL (perfil dev)"
+    },
+    {
+      "key": "listName",
+      "value": "Lista Postman",
+      "type": "string",
+      "description": "La sobrescribe el request 01"
+    },
+    {
+      "key": "listNameEnc",
+      "value": "Lista%20Postman",
+      "type": "string",
+      "description": "La sobrescribe el request 01"
+    }
+  ]
+}
