@@ -35,6 +35,8 @@ H5 se divide en dos partes:
 - Carrera, a nivel de servicio con el repositorio simulado: `DataIntegrityViolationException` con `uk_lista_nombre`
   → `ListaDuplicadaException`; cualquier otra violación → se propaga y termina en 500.
 
+**Cambio posterior (28-nov-2026):** Rouse pidió al orquestador que escribiera H2 y H3 (pregunta literal: "no puedes hacer tu los test?"). Los escribió la IA; Rouse conserva la elección y la revisión. Detalle en `docs/informes/etapa-05.md`.
+
 ---
 
 ## Propuesta original del orquestador (sin cambios)
