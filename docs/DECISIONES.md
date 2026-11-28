@@ -206,9 +206,10 @@ Variables de entorno:
 
 `UsuariosProperties` es un `@ConfigurationProperties("app.seguridad")` con `@Validated` y `@NotBlank` en cada campo: un
 valor vacío también impide el arranque. **Corrección de la etapa 4:** "sin valor por defecto → no arranca" no basta,
-porque Boot enlaza un `${VAR}` sin resolver como texto literal en `@ConfigurationProperties`. Por eso hay además un
-`@Pattern` que rechaza `${` y un `BeanFactoryPostProcessor` (`VariablesObligatorias`) que corta el arranque antes de
-crear beans y nombra las variables que faltan (`fallos.md` #12). La clave llega en texto plano por variable y se codifica con BCrypt al arrancar
+porque Boot enlaza un `${VAR}` sin resolver como texto literal en `@ConfigurationProperties`. Por eso hay un
+`BeanFactoryPostProcessor` (`VariablesObligatorias`) que corta el arranque antes de crear beans y nombra las variables
+que faltan o que contienen un placeholder sin resolver, nunca sus valores (`fallos.md` #12). Un `@Pattern` que
+duplicaba ese control se quitó en G2 (P6): no se alcanzaba en ejecución. La clave llega en texto plano por variable y se codifica con BCrypt al arrancar
 (limitación documentada: en producción se usaría un proveedor de identidad o un hash precalculado).
 
 ## 8. Pruebas
@@ -390,4 +391,7 @@ Preguntas tal como se plantearon:
 | P2 | ¿Spring Boot 4.1.3 en lugar de 3.5.x? | **Sí** (ADR-01). |
 | P3 | ¿Los PDFs del enunciado se versionan en el repositorio público? | Se copiaron a `docs/enunciado/` porque el plan lo pide. Si el repositorio será público, confirmar que la empresa no lo prohíbe; si hay duda, se quitan antes del primer `push`. |
 | P4 | Paquete base `com.prueba.playlist`. | Neutro; se puede cambiar ahora sin coste. |
+| P6 (G2) | `VariablesObligatorias` y el `@Pattern` de `UsuariosProperties` se solapan; el `@Pattern` no se alcanza en ejecución. | **Resuelta por Rouse: quitar el `@Pattern`.** Queda un solo mecanismo (`VariablesObligatorias`). Su mensaje distingue "falta o está vacía" de "placeholder sin resolver (`${`)". |
+| P7 (G2) | Un `POST` sin token CSRF a la cadena 3 crea `JSESSIONID`, porque el token se guarda en sesión. | **Resuelta por Rouse: `CookieCsrfTokenRepository` en la cadena 3.** CSRF sigue activo y el servidor no guarda estado. |
+| P8 (G2) | `"nombre": 123` se acepta como `"123"` (coerción de escalares de Jackson). | **Resuelta por Rouse: se acepta y se documenta.** Es el comportamiento estándar de Jackson; el valor se guarda como cadena y el contrato de salida no cambia. Se menciona en `SEGURIDAD.md`. |
 | P5 (etapa 3) | ¿Qué hacer con un elemento `null` dentro de `canciones` (`"canciones": [null]`)? Hoy terminaría en un 500 genérico. | **400** con `@NotNull` en el elemento (`List<@NotNull @Valid CancionDto>`): es un error del cliente y debe decirse con claridad. Alternativa descartada: ignorar los `null` en silencio. **Resuelta por Rouse (28-nov-2026): 400 con `@NotNull`.** |

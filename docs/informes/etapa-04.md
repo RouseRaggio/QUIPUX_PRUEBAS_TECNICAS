@@ -177,6 +177,34 @@ Hallazgos y destino:
 | Baja | `GET /lists/` → `"No static resource lists."`; `GET /error` → `{"status":999}`; `Location` refleja la cabecera `Host` | Se documentan en `SEGURIDAD.md` (etapa 8) |
 | Baja | DECISIONES §3 y §11 incompletos; tabla de fuentes de TRAZABILIDAD rota; limitación 4 desactualizada | Corregido en este commit |
 
+## Cambios tras G2 (P6, P7)
+
+Rouse decidió quitar el `@Pattern` (P6), usar `CookieCsrfTokenRepository` en la cadena 3 (P7) y documentar la coerción
+de Jackson (P8, sin cambio de código). El agente `seguridad` (Opus) aplicó P6 y P7 y corrigió un error de su primera
+versión: sin variables, las 7 propiedades salían como "placeholder sin resolver", porque Boot enlaza el literal
+`${DB_URL}` del archivo. Ahora `${VARIABLE}` exacto cuenta como "falta". La cookie `XSRF-TOKEN` queda `HttpOnly`: no
+hay JavaScript que necesite leerla. Detalle en `docs/ai-evidencia/seguridad.md`, sección "Cambios G2 (P6, P7)".
+
+Verificación independiente del orquestador:
+```
+== clean verify exit=0
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+== placeholder en la clave   (7 variables definidas; APP_SEGURIDAD_ADMIN_CLAVE contiene "${")
+exit=1
+java.lang.IllegalStateException: Estas variables contienen un placeholder sin resolver ("${"): APP_SEGURIDAD_ADMIN_CLAVE (app.seguridad.admin.clave). Defínalas (DECISIONES.md §7) o, solo en local, arranque con --spring.profiles.active=dev.
+apariciones del valor: 0
+== perfil dev
+-- POST / sin token (admin)
+HTTP/1.1 403
+Set-Cookie: XSRF-TOKEN=<token>; Path=/; HttpOnly
+-- GET /lists (admin)
+HTTP/1.1 200
+puerto 8080 escuchando: False
+```
+La limitación 1 (sesión en la cadena 3) queda **resuelta**: ya no aparece `JSESSIONID`. Queda abierta una limitación
+menor: la cookie `XSRF-TOKEN` no lleva `SameSite`, y sobre HTTP tampoco `Secure`.
+
 ## Requisitos pendientes
 
 - R9 → **Parcial**. Autenticación y autorización verificadas con `curl` real; faltan los tests de integración
