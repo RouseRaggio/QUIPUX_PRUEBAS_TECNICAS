@@ -106,7 +106,8 @@ ADR-06 (es la consecuencia de `consumes` y parte de la defensa CSRF); 500 en ADR
 }
 ```
 
-`errores` (mapa campo → mensaje) solo aparece en 400 por validación. 404, 409, 401, 403 y 500 llevan `title`, `status`,
+Spring omite `"type"` cuando vale `about:blank`; según RFC 9457 (sucesor de RFC 7807), la ausencia de `type` equivale
+a `about:blank` (verificado en la etapa 3). `errores` (mapa campo → mensaje) solo aparece en 400 por validación. 404, 409, 401, 403 y 500 llevan `title`, `status`,
 `detail` e `instance`. El 500 nunca incluye trazas, nombres de clase ni mensajes internos.
 
 ## 3. Arquitectura en capas
@@ -385,3 +386,4 @@ Preguntas tal como se plantearon:
 | P2 | ¿Spring Boot 4.1.3 en lugar de 3.5.x? | **Sí** (ADR-01). |
 | P3 | ¿Los PDFs del enunciado se versionan en el repositorio público? | Se copiaron a `docs/enunciado/` porque el plan lo pide. Si el repositorio será público, confirmar que la empresa no lo prohíbe; si hay duda, se quitan antes del primer `push`. |
 | P4 | Paquete base `com.prueba.playlist`. | Neutro; se puede cambiar ahora sin coste. |
+| P5 (etapa 3) | ¿Qué hacer con un elemento `null` dentro de `canciones` (`"canciones": [null]`)? Hoy terminaría en un 500 genérico. | **400** con `@NotNull` en el elemento (`List<@NotNull @Valid CancionDto>`): es un error del cliente y debe decirse con claridad. Alternativa: ignorar los `null` en silencio. **Pendiente de Rouse.** |
