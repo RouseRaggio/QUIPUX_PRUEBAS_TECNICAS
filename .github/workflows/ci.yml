@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Temurin 21 con caché de Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: playlist-api/pom.xml
+
+      - name: mvnw verify (Linux)
+        if: runner.os == 'Linux'
+        working-directory: playlist-api
+        run: ./mvnw -B verify
+
+      - name: mvnw verify (Windows)
+        if: runner.os == 'Windows'
+        working-directory: playlist-api
+        shell: pwsh
+        run: .\mvnw.cmd -B verify
+
+      - name: Reporte JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-${{ matrix.os }}
+          path: playlist-api/target/site/jacoco
+          if-no-files-found: error
+
+      - name: Ejercicio 1, verificar.sh (Linux)
+        if: runner.os == 'Linux'
+        working-directory: ejercicio1-refactor-equipo
+        # verificar.sh está en el índice de git con modo 100644 (sin bit de ejecución): se invoca con bash.
+        run: bash ./verificar.sh
+
+      - name: Ejercicio 1, verificar.ps1 (Windows)
+        if: runner.os == 'Windows'
+        working-directory: ejercicio1-refactor-equipo
+        shell: pwsh
+        run: .\verificar.ps1
