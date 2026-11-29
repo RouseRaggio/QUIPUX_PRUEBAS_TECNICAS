@@ -136,3 +136,4 @@ BUILD SUCCESS
 JaCoCo: lineas 190/209 (90,91 %), ramas 20/30 (66,67 %)
 `
 R19 → **Verificado**. Si Rouse se apoyó en IA para escribirla, lo declara en el AI-LOG (el PDF lo permite).
+**G3 aprobada por Rouse el 28-nov-2026.** Lo diferido a la etapa 8 y a G4 (R2, R16, R18, R20–R23) queda listado en `TRAZABILIDAD.md`.

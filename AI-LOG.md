@@ -1,0 +1,267 @@
+# AI-LOG — Bitácora de uso de Inteligencia Artificial
+
+> **BORRADOR.** Lo preparó el orquestador (IA) con la evidencia real del repositorio. Las secciones marcadas
+> **[PENDIENTE — Rouse]** se escriben a mano, con palabras propias; la plantilla lo exige. El borrador no se entrega
+> mientras quede alguna marca.
+
+**Candidato:** Rouse Raggio  **Nivel:** ☐ Staff I/II ☒ Staff III ☐ Senior  **Fecha:** 28-nov-2026
+
+**Asistentes de IA usados:**
+- Claude Code (aplicación de escritorio), con **Claude Opus 5.5** como orquestador (planifica, reparte, integra y
+  verifica) y como revisor independiente en cada puerta (contexto limpio, sin permisos de escritura).
+- **Claude Sonnet 5.5** y **Claude Opus 5.5** como subagentes implementadores. Opus se usó en las tareas donde los
+  filtros de Sonnet cortaron la ejecución (`fallos.md` #9).
+- Ej. 3: asistente y modelo **[PENDIENTE — Rouse: cuál usó y cuándo]**.
+
+**Esquema de trabajo (en una línea):** Rouse decide; un orquestador de IA reparte tareas acotadas con un contrato fijo
+(`docs/DECISIONES.md`) a subagentes; un revisor de IA independiente audita cada puerta; nada se da por bueno sin una
+salida ejecutada y pegada en `docs/informes/`.
+
+---
+
+## Ejercicio 1 — Refactor asistido con criterio
+
+**Prompt(s) usado(s):**
+- Prompt de Rouse al orquestador: el plan de ejecución más los PDFs (sesión del 28-nov-2026), y después sus elecciones,
+  transcritas en `docs/ai-evidencia/s1.md` §7.
+- Prompt delegado al subagente `refactor-poo` (Sonnet 5.5), literal en `docs/ai-evidencia/s1.md` §1:
+  ```text
+  Refactoriza ejercicio1-refactor-equipo/original/Equipo.java aplicando POO (Equipo, Jugador, separación de
+  responsabilidades). Antes de escribir código, propón en docs/ai-evidencia/s1.md al menos 4 diseños alternativos
+  (herencia por posición, Builder, Strategy para reportes, Lombok, enum…) con pros y contras, y espera la elección de
+  Rouse. Requisitos: Java 21 sin dependencias; verificar.sh y verificar.ps1 compilan el original y el refactor y
+  comparan sus salidas, que deben ser idénticas.
+  ```
+
+**Respuesta / código relevante de la IA:**
+- La IA propuso 9 alternativas (A1–A9), con esqueleto, pros y contras (`s1.md` §3).
+- Recomendó **A2 + A3 + A4 + A9** sobre A1: `record Jugador`, `enum Posicion`, `ReporteEquipo` aparte, e inmutabilidad
+  con validación. También recomendó **conservar `estadio`** como campo sin imprimir.
+- Código final: `ejercicio1-refactor-equipo/src/equipo/{Equipo,Jugador,Posicion,ReporteEquipo,Main}.java`.
+
+**¿Qué acepté y por qué?**
+- A2 `record Jugador`, A3 `enum Posicion` (con `etiqueta()` para conservar el texto exacto) y A4 `ReporteEquipo`
+  separado.
+- **[PENDIENTE — Rouse: por qué cada una, con tus palabras.]**
+
+**¿Qué rechacé o corregí y por qué?**
+- Rechacé A5 (Strategy), A6 (herencia por posición), A7 (Builder) y A8 (Lombok). Motivo, literal de Rouse: *"Rechacé
+  las alternativas que agregaban complejidad sin aportar beneficios proporcionales al problema. Mi criterio fue
+  priorizar simplicidad, cohesión y mantenibilidad, utilizando las capacidades nativas de Java 21. Considero que los
+  patrones de diseño deben aplicarse cuando existe una necesidad real y no solamente para hacer la solución
+  aparentemente más sofisticada."*
+- Rechacé también **A9**, que la IA sí recomendaba, y **eliminé `estadio`**, aunque la IA recomendaba conservarlo.
+  **[PENDIENTE — Rouse: por qué en ambos casos.]**
+
+**Verificación:** `verificar.ps1` y `verificar.sh` dicen "Salida idéntica". Al romper a propósito la salida, ambos
+fallan con exit 1 y muestran el diff (`docs/informes/etapa-07.md`).
+
+**Explicación con mis palabras (¿entiendo lo que entrego?):**
+**[PENDIENTE — Rouse.]**
+
+---
+
+## Ejercicio 2 — Tests generados por IA + análisis de cobertura
+
+**Prompt(s) usado(s):**
+- Prompt de Rouse: aprobación de la puerta G2 ("Apruebo G2"), que según el plan desencadena la tanda de tests.
+  **[PENDIENTE — Rouse: si diste otra instrucción, pégala aquí.]**
+- Prompt delegado al subagente `tests-ia` (Sonnet 5.5), literal en `docs/ai-evidencia/s4.md`. **Alcance acotado a
+  propósito por el orquestador** a lo que pide el PDF (POST y GET por nombre, caso feliz y error principal), para que
+  el análisis de cobertura partiera de una tanda realista. No es un hueco fabricado: así se decidió en
+  DECISIONES.md §8.
+
+**Tanda generada:** 8 tests (4 `@WebMvcTest` del controlador y 4 Mockito del servicio), 8/8 en verde a la primera. Se
+conserva sin editar desde el commit `e2ba2ab`.
+
+**Análisis / casos faltantes / hallazgos:**
+- Cobertura JaCoCo real **solo de la tanda**: **56,0 % de líneas (117/209) y 23,3 % de ramas (7/30)**
+  (`docs/ai-evidencia/cobertura-antes.md`).
+- Los números engañan:
+  - `security` al 70 % solo porque el contexto carga la configuración: no hay ninguna aserción de 401 ni de 403;
+  - `dto` al 100 % sin probar las validaciones;
+  - el mapper y `Cancion` al 0 %, porque el mapper está simulado;
+  - solo 2 de 12 ramas del servicio.
+- Huecos propuestos por la IA (H1–H10) y **priorizados por Rouse** según su impacto en seguridad, integridad de los
+  datos, funcionamiento de la API y cumplimiento del contrato (`docs/ai-evidencia/huecos.md`):
+  - H1 y H4–H8, para el subagente S5;
+  - H2 y H3, para mí;
+  - H9 y H10, pospuestos.
+- Cada test nuevo se validó con una ruptura controlada del código que prueba. De 17 rupturas de S5, **2 no hicieron
+  fallar ningún test**, y eso reveló dos supuestos falsos de la IA (`fallos.md` #16 y #17).
+- Cobertura final de la suite completa: **90,91 % de líneas (190/209) y 66,67 % de ramas (20/30)**, 74 tests. La cifra
+  "antes" excluía `ApiContratoVerificacionTest`, así que no toda la mejora viene de los tests nuevos.
+
+**Lo que implementé o corregí yo mismo:**
+- Tests **H2** (autorización por roles: el lector no crea ni borra, y sí lee) y **H3** (ciclo de vida del DELETE: 204 →
+  404 → 404), en `AutorizacionYCicloDeVidaTest`.
+- Historia honesta: la IA escribió primero una versión a pedido mío (`d227ae5`). El revisor de G3 lo marcó como
+  incumplimiento del "implementa tú mismo", y la reemplacé por mi versión (`46fae3d`).
+- Ruptura controlada de mi versión:
+  - POST abierto al lector → `expected:<403> but was:<201>`;
+  - DELETE abierto al lector → `expected:<403> but was:<204>`;
+  - DELETE que no borra → `expected:<404> but was:<200>`.
+- **[PENDIENTE — Rouse: cómo los escribiste y si usaste apoyo de IA. Explica por qué `lectorNoPuedeCrearLista` hace un
+  GET después del 403.]**
+
+---
+
+## Ejercicio 3 — Revisión crítica de una sugerencia de seguridad
+
+**Prompt(s) usado(s):**
+```text
+¿Cómo conecto mi API de Spring Boot a la base de datos H2 y cómo configuro las credenciales?
+```
+Rouse lo hizo en un chat nuevo, sin el proyecto. Un primer intento dentro de la sesión del proyecto dio una respuesta
+sesgada por el contexto, y se descartó (`ej3-respuesta-con-contexto.md`).
+
+**Respuesta de la IA (pegada íntegra, sin editar):**
+
+> Te explico cómo hacerlo con un ejemplo completo. Hay un cambio importante si usas **Spring Boot 4**, así que lo marco aparte.
+>
+> ## 1. Dependencias (Maven)
+>
+> ```xml
+> <dependency>
+>     <groupId>org.springframework.boot</groupId>
+>     <artifactId>spring-boot-starter-data-jpa</artifactId>
+> </dependency>
+> <dependency>
+>     <groupId>com.h2database</groupId>
+>     <artifactId>h2</artifactId>
+>     <scope>runtime</scope>
+> </dependency>
+>
+> <!-- Solo en Spring Boot 4.x, si quieres la consola web -->
+> <dependency>
+>     <groupId>org.springframework.boot</groupId>
+>     <artifactId>spring-boot-h2console</artifactId>
+> </dependency>
+> ```
+>
+> Esto es lo que cambió: en Spring Boot 4 el código de autoconfiguración vive en módulos separados, así que ya no basta con tener el driver de H2 en el classpath. También necesitas el módulo de autoconfiguración de la consola. Si no lo agregas, `/h2-console` te devuelve un 404 sin ningún error que te dé una pista. En Spring Boot 3.x no hace falta ese tercer bloque.
+>
+> ## 2. Configuración en `application.properties`
+>
+> ```properties
+> # --- Conexión ---
+> spring.datasource.url=jdbc:h2:mem:unigestdb;DB_CLOSE_DELAY=-1
+> spring.datasource.driver-class-name=org.h2.Driver
+> spring.datasource.username=${DB_USER:sa}
+> spring.datasource.password=${DB_PASSWORD:}
+>
+> # --- JPA / Hibernate ---
+> spring.jpa.hibernate.ddl-auto=update
+> spring.jpa.show-sql=true
+>
+> # --- Consola web ---
+> spring.h2.console.enabled=true
+> spring.h2.console.path=/h2-console
+> spring.h2.console.settings.web-allow-others=false
+> ```
+>
+> | Propiedad | Para qué sirve | Valor típico |
+> |---|---|---|
+> | `spring.datasource.url` | Modo y nombre de la BD | `jdbc:h2:mem:...` (memoria) o `jdbc:h2:file:./data/db` (disco) |
+> | `spring.datasource.username` | Usuario | `sa` por defecto |
+> | `spring.datasource.password` | Contraseña | Vacía por defecto |
+> | `spring.jpa.hibernate.ddl-auto` | Cómo se generan las tablas | `create-drop`, `update`, `validate`, `none` |
+> | `spring.h2.console.enabled` | Activa la UI web | `true` solo en desarrollo |
+> | `spring.h2.console.settings.web-allow-others` | Permite acceder a la consola desde otras máquinas | Déjalo en `false` |
+>
+> ## 3. Credenciales
+>
+> **H2 crea el usuario la primera vez que se conecta.** El `username` y el `password` que pongas en la primera conexión quedan como credenciales de esa base:
+>
+> - **En memoria (`mem:`):** la BD se crea de nuevo en cada arranque, así que puedes cambiar las credenciales cuando quieras.
+> - **En archivo (`file:`):** las credenciales quedan guardadas en el archivo `.mv.db`. Si después las cambias en el properties te va a salir `Wrong user name or password`. Para arreglarlo, borra el archivo o conéctate con las credenciales originales.
+>
+> **No escribas la contraseña directamente en el properties.** La sintaxis `${DB_PASSWORD:}` lee una variable de entorno y usa un valor por defecto si no existe:
+>
+> ```bash
+> # Linux/macOS
+> export DB_USER=admin
+> export DB_PASSWORD=MiClaveSegura
+> ./mvnw spring-boot:run
+>
+> # Windows (PowerShell)
+> $env:DB_USER="admin"; $env:DB_PASSWORD="MiClaveSegura"; ./mvnw spring-boot:run
+> ```
+>
+> También puedes separar la configuración por perfiles: `application-dev.properties` con H2 y `application-prod.properties` con PostgreSQL o MySQL, y activarlos con `spring.profiles.active=dev`.
+>
+> ## 4. Entrar a la consola
+>
+> 1. Arranca la app y abre `http://localhost:8080/h2-console`.
+> 2. En **JDBC URL** pon exactamente la misma URL del properties (`jdbc:h2:mem:unigestdb`). Este es el error más común: la consola trae `jdbc:h2:~/test` por defecto, y con eso abres una base distinta que está vacía.
+> 3. Escribe el usuario y la contraseña y haz clic en **Connect**.
+>
+> ## 5. Si usas Spring Security
+>
+> Spring Security bloquea la consola porque la consola usa frames y peticiones POST sin token CSRF. Para habilitarla solo en desarrollo:
+>
+> ```java
+> @Bean
+> @Profile("dev")
+> SecurityFilterChain h2ConsoleChain(HttpSecurity http) throws Exception {
+>     http.securityMatcher("/h2-console/**")
+>         .authorizeHttpRequests(a -> a.anyRequest().permitAll())
+>         .csrf(c -> c.disable())
+>         .headers(h -> h.frameOptions(f -> f.sameOrigin()));
+>     return http.build();
+> }
+> ```
+
+**Hallazgos / revisión crítica / riesgos detectados:** el detalle está en [`SEGURIDAD.md`](SEGURIDAD.md) §3. En resumen:
+- Alta: credenciales con valor por defecto, que fallan en abierto (`${DB_PASSWORD:}`, `sa`).
+- Alta: la consola H2 habilitada en el archivo base.
+- Alta: la cadena de la consola con `permitAll()`.
+- Media: `ddl-auto=update`, `show-sql=true`, la clave en el historial de la shell, sin TLS.
+- Baja: `unigestdb`, contexto arrastrado de otra conversación.
+- Aciertos: el módulo `spring-boot-h2console` de Boot 4, `web-allow-others=false` y el comportamiento de las
+  credenciales en H2.
+
+**Decisiones tomadas:**
+- Se tomaron en G1 (ADR-08) y se aplicaron en la etapa 4 (`SEGURIDAD.md` §4). Las principales: credenciales sin valor
+  por defecto, `VariablesObligatorias` que impide arrancar, consola solo en `dev` y solo para ADMIN, y `denyAll()` por
+  defecto.
+- Hallazgo propio de la verificación: quitar el valor por defecto **no bastaba** (`fallos.md` #12).
+- **[PENDIENTE — Rouse: valoración final con tus palabras.]**
+
+---
+
+## Reflexión final (obligatoria)
+
+### ¿Dónde falló, alucinó o se equivocó la IA durante esta prueba?
+
+Hechos verificados, tomados de `docs/ai-evidencia/fallos.md`:
+
+| # | Error de la IA | Cómo se detectó |
+| --- | --- | --- |
+| 1 | El plan fijaba Spring Boot 3.5.x, cuya línea dejó de publicarse en junio de 2026 | Consulta a Maven Central antes de fijar versiones |
+| 4 | El orquestador propuso `titulo` obligatorio, y con eso el JSON del propio PDF habría devuelto 400 | Revisor G1 |
+| 6 | Justificación incorrecta de CSRF ("no hay cookies") y CSRF desactivado de hecho en toda la app | Revisor G1 |
+| 9 | Un subagente Sonnet se cortó por un falso positivo de sus filtros | Notificación `failed` |
+| 12 | "Sin valor por defecto, la app no arranca" era falso: Boot enlaza el placeholder como texto | El subagente de seguridad lo ejecutó |
+| 13–15 | El front: ` ` convertido en el carácter real, una regex que no coincidía con el backend y `DELETE /lists/null` por una carrera | `node --check`, revisión y E2E |
+| 16 | El revisor G1 afirmó que Jackson 3 ordena alfabéticamente; en nuestros `record`, no | Ruptura que no falló |
+| 17 | ADR-06 atribuía el 415 a `consumes` | Ruptura que no falló |
+| 18 | El orquestador marcó R19 como Verificado con tests escritos por IA | Revisor G3 |
+| — | Ej. 3: el nombre `unigestdb` arrastrado de otra conversación | Lectura crítica de la respuesta |
+
+**[PENDIENTE — Rouse: qué conclusión sacas de estos errores.]**
+
+### ¿Qué parte del trabajo NO delegarías a la IA y por qué?
+**[PENDIENTE — Rouse.]**
+
+### Autoría: qué porcentaje o partes fueron asistidas por IA y cuáles escritas a mano
+
+| Parte | Autoría |
+| --- | --- |
+| Decisiones de producto y diseño (G1–G3, P1–P8, elecciones del Ej. 1, priorización de huecos) | Rouse decide; la IA propone opciones |
+| Código de la API, seguridad, front, colección Postman, refactor del Ej. 1 | Escrito por subagentes de IA y verificado por el orquestador y el revisor |
+| Tests: tanda del Ej. 2, H1, H4–H8 | IA |
+| Tests: H2 y H3 (`AutorizacionYCicloDeVidaTest`) | Rouse **[PENDIENTE — confirmar si hubo apoyo de IA]** |
+| Documentación (DECISIONES, informes, SEGURIDAD, este borrador) | IA; revisión de Rouse |
+| Secciones "con mis palabras" de este AI-LOG y `TEORICA.md` | Rouse |
+| **Estimación global** | **[PENDIENTE — Rouse: porcentaje honesto.]** |
