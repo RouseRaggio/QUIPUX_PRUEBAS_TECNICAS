@@ -79,3 +79,31 @@ Las capturas están versionadas en `docs/ai-evidencia/capturas/e2e-375.png` y `e
 - R14 → **Verificado** (newman 31/31 por el orquestador).
 - R15 → **Verificado** (capturas revisadas y E2E del agente; flujo crear, listar, buscar y borrar).
 - D4 → adelantado por S6 pero **no se marca hasta después de G3**, porque es un diferenciador. La evidencia ya existe.
+
+## Rediseño visual posterior a G4 (28-nov-2026, a pedido de Rouse)
+
+Hecho en la rama `mejora-front` por el agente `front-postman` (Opus 5.5) e integrado en `main` con aprobación de Rouse
+(merge `47e5260`). Detalle, decisiones y salidas en `docs/ai-evidencia/s6-mejora-visual.md`.
+
+- **Cambios:**
+  - tipografía del sistema con escala 12/14/16/20/24;
+  - encabezado con la sesión;
+  - "Última petición" como barra compacta con el código HTTP en color;
+  - dos columnas desde 960 px, a ancho completo (Rouse pidió quitar las franjas vacías de las pantallas anchas);
+  - canciones en filas compactas y jerarquía de botones;
+  - modo oscuro con tokens de color.
+  - Se corrigió también el encabezado pegado a la primera tarjeta (limitación abierta de esta etapa).
+- **Sin cambios:** `api.js`, `vendor/`, la seguridad del front (credenciales en memoria, sin `v-html`), el Java y los
+  properties.
+- **Verificación:**
+  - `clean verify` 74/74 (el agente lo ejecutó dos veces y el orquestador una);
+  - E2E 37/0 con el mismo script y sin cambiar selectores;
+  - newman 31/31;
+  - 52 pares de contraste AA en modo claro y oscuro;
+  - 56 focos de teclado sin quedar tapados por la cabecera;
+  - sin scroll horizontal a 375, 1280, 1440, 1920 y 2560 px.
+- **Capturas:** `docs/ai-evidencia/capturas/front-despues-*.png` (antes: `e2e-375.png` y `e2e-1280.png`).
+- **Limitaciones:**
+  - solo se probó con Edge, sin lector de pantalla real;
+  - a 2560 px los campos de una línea quedan muy anchos;
+  - la cabecera no muestra el rol, porque la API no lo expone.
