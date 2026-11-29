@@ -52,7 +52,7 @@ Los PDFs están en `docs/enunciado/` **solo en la copia local**: la carpeta est�
 | --- | --- | --- | --- | --- |
 | D1 | OpenAPI 3 + Swagger UI con esquema Basic | `springdoc-openapi` + `OpenApiConfig` | `/v3/api-docs` → 200; Swagger UI autentica y ejecuta | **Verificado** (etapa 9: /v3/api-docs 200 con basicAuth, /lists y ejemplo del PDF; Swagger UI 200; /lists sigue en 401) |
 | D2 | CI en GitHub Actions (Ubuntu y Windows) + JaCoCo como artefacto | `.github/workflows/ci.yml` | Ejecución en verde en ambos sistemas (enlace en el README) | **Verificado** (CI run 46206477207: ubuntu-latest y windows-latest en verde, 74/74 tests y "Salida idéntica" en ambos) |
-| D3 | Diagramas de capas y entidad-relación | Mermaid en `README.md` y `docs/arquitectura.md` | Se dibujan en GitHub | Parcial (etapa 9: docs/arquitectura.md y README; falta verlo renderizado en GitHub) |
+| D3 | Diagramas de capas y entidad-relación | Mermaid en `README.md` y `docs/arquitectura.md` | Se dibujan en GitHub | **Verificado** (GitHub dibuja los 3 diagramas de `docs/arquitectura.md`: 3 iframes de Mermaid sin errores; captura en `docs/ai-evidencia/capturas/arquitectura-github.jpg`) |
 | D4 | Front moderno, responsive y accesible | `static/styles.css` | Revisión a 375 px y 1280 px; navegación con teclado | **Verificado** (etapa 6: capturas 375/1280, E2E 37/0, accesibilidad y teclado) |
 | D5 | Historial de commits profesional | Conventional Commits, un cambio lógico por commit | `git log` revisado en G4 | **Verificado** (dictamen del revisor G4: Conventional Commits, sin force push ni secretos; ``git log`` en ``etapa-10.md``) |
 

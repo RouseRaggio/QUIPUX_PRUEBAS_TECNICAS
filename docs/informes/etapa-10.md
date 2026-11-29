@@ -215,3 +215,25 @@ puerto 8080 escuchando: False
 ```
 `vue.global.prod.js` no contiene `new Function`. Sí contiene el constructor `Function(...)`:
 `s=Function(l)();return s._rc=!0` (1 aparición), además de `registerRuntimeCompiler`.
+## 7. Cierre de la entrega (28-nov-2026)
+
+- **Push final** `b8f5832..ddbca7b`, sin `--force`.
+- **CI** [46214761183](https://github.com/RouseRaggio/QUIPUX_PRUEBAS_TECNICAS/actions/runs/46214761183) sobre `ddbca7b`:
+```
+conclusion=success
+verify (ubuntu-latest)  | [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+verify (ubuntu-latest)  | Salida idéntica
+verify (windows-latest) | [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+verify (windows-latest) | Salida idéntica
+```
+- **D3:** en GitHub, `docs/arquitectura.md` muestra 3 iframes de Mermaid (301, 673 y 708 px de alto) sin mensajes de
+  error. Captura en `docs/ai-evidencia/capturas/arquitectura-github.jpg`. El primer intento recibió un 503 de GitHub
+  (caída temporal del sitio); el reintento cargó bien.
+- **Zip de entrega** (`git archive` de `ddbca7b`, 414 KB, 141 archivos), probado en una carpeta limpia:
+  - sin `target/`, `.class`, `.idea`, `node_modules` ni PDFs;
+  - `.\mvnw.cmd -B verify` → `Tests run: 74, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`;
+  - `verificar.ps1` → "Salida idéntica".
+
+  El zip final se regenera desde el commit de cierre, que solo agrega documentación.
+- **Estado de la matriz:** 27 de 28 filas en Verificado. R23 (teórica) queda a cargo de Rouse, que la entrega por
+  separado.
