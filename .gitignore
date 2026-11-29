@@ -38,3 +38,13 @@ Thumbs.db
 
 # Entregable empaquetado
 *.zip
+
+# Artefactos de Maven (del .gitignore inicial del repositorio en GitHub)
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
