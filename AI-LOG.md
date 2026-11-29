@@ -1,7 +1,5 @@
 # AI-LOG — Bitácora de uso de Inteligencia Artificial
 
-> **BORRADOR.** Documento organizado con apoyo de IA y evidencia del repositorio. Aún quedan dos reflexiones personales marcadas **[PENDIENTE — Rouse]** que deben ser revisadas y confirmadas con palabras propias antes de entregar.
-
 **Candidato:** Rouse Raggio **Nivel:** ☐ Staff I/II ☒ Staff III ☐ Senior **Fecha:** 28-nov-2026
 
 **Asistentes de IA usados:**
@@ -389,11 +387,21 @@ Hechos verificados, tomados de docs/ai-evidencia/fallos.md:
 |    18 | El orquestador marcó R19 como Verificado con tests escritos por IA                                                             | Revisor G3                                        |
 |     — | Ej. 3: el nombre `unigestdb` arrastrado de otra conversación                                                                   | Lectura crítica de la respuesta                   |
 
-**[PENDIENTE — Rouse: qué conclusión sacas de estos errores.]**
+La principal conclusión que obtuve es que una respuesta de IA puede parecer técnicamente correcta y aun así contener errores importantes. Durante la prueba encontré casos en los que las propuestas no respetaban el contrato del proyecto, desactivaban protecciones de seguridad o asumían comportamientos que no habían sido comprobados.
+
+También comprobé que revisar el código no es suficiente: es necesario ejecutar las pruebas, analizar sus resultados y provocar fallos controlados para verificar que realmente detectan las regresiones.
+
+es importante entender que la IA hay que entenderla como una herramienta de apoyo y no como una fuente de verdad. La responsabilidad de comprender, cuestionar y validar lo que se entrega sigue siendo mía.
 
 ### ¿Qué parte del trabajo NO delegarías a la IA y por qué?
 
-**[PENDIENTE — Rouse.]**
+No delegaría a la IA las decisiones finales de diseño, seguridad y cumplimiento de los requisitos, ni la aprobación de las pruebas y de la entrega.
+
+La IA puede proponer soluciones y acelerar la implementación, pero no debe ser la única responsable de determinar si una solución cumple realmente con lo solicitado.
+
+Tampoco delegaría la validación final. Considero importante ejecutar personalmente las pruebas, revisar los resultados, comprobar los errores y asegurarme de que puedo explicar el código que estoy entregando.
+
+La IA debe ayudarme a trabajar mejor, no reemplazar mi criterio ni mi responsabilidad como desarrolladora.
 
 ### Autoría: qué porcentaje o partes fueron asistidas por IA y cuáles escritas a mano
 
