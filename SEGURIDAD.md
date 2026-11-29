@@ -1,15 +1,16 @@
 # Análisis de seguridad (Ejercicio 3)
 
-> **Borrador del orquestador (IA, Opus 5.5), pendiente de la revisión de Rouse.** La tabla de riesgos parte de la
-> lectura que hizo el orquestador de la respuesta de la IA y de las verificaciones de las etapas 4 y G2. Rouse la
-> revisa, ajusta las severidades con su criterio y escribe la valoración final del AI-LOG § Ej. 3.
-> **Ajustes pedidos por Rouse tras su revisión (28-nov-2026), pendientes de su aprobación:** precisión del riesgo de la
-> consola H2 y contexto de CVE-2021-42392 (§3.1), alcance real de `show-sql` (riesgo 5), justificación de CSRF según el
-> modelo de clientes (§4.1), cabecera `Host` y proxies de confianza (§5), y referencias actualizadas.
-> **Segunda ronda:** tabla residual eliminada; CSRF, `show-sql`, `Host`, `%2F` y Vue verificados de forma experimental
-> (`etapa-10.md` §6); lo que no se probó en el proyecto cita una fuente (§6).
-> Las referencias `archivo:línea` corresponden al código final: `playlist-api/src/main` no cambia desde el commit
-> `c835630`, y el documento se verificó sobre `bf33b3b`.
+> **Versión final, aprobada por Rouse Raggio el 28-nov-2026.** Lo redactó el orquestador (IA, Opus 5.5) a partir de
+> la respuesta de la IA y de las verificaciones de las etapas 4, G2 y G4. Rouse lo revisó en dos rondas y pidió ajustes:
+> - capas de la consola H2 y contexto de CVE-2021-42392 (§3.1);
+> - alcance real de `show-sql`;
+> - CSRF según el modelo de clientes, verificado de forma experimental (§4.1);
+> - cabecera `Host` y proxies de confianza;
+> - respaldo con prueba o fuente para cada afirmación (§6).
+>
+> La valoración con palabras propias está en el AI-LOG § Ej. 3. Las salidas de las verificaciones están en
+> `docs/informes/etapa-10.md` §6. Las referencias `archivo:línea` corresponden al código final: `playlist-api/src/main`
+> no cambia desde el commit `c835630`.
 
 ## 1. La pregunta y la respuesta
 

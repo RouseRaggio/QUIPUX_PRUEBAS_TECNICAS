@@ -130,7 +130,7 @@ independiente auditó cada puerta de calidad. Rouse usó además **ChatGPT** par
 | Ej. 1 | Las 9 alternativas y el código | Eligió qué aceptar y qué rechazar, con su motivo |
 | API, seguridad, front, Postman, CI, Swagger | Código | Revisión y aprobación |
 | Ej. 2 | La tanda generada, el análisis de cobertura y los tests de H1 y H4–H8 | Priorizó los huecos; escribió H2 y H3 con asistencia de ChatGPT |
-| Ej. 3 | La respuesta analizada y el borrador del análisis | Hizo la pregunta en un chat independiente; revisa el análisis |
+| Ej. 3 | La respuesta analizada y la redacción de `SEGURIDAD.md` | Hizo la pregunta en un chat independiente; revisó el análisis, pidió ajustes y su verificación experimental, y lo aprobó |
 | Documentación (`docs/`, `SEGURIDAD.md`, este README) | Redacción | Revisión |
 | Secciones "con mis palabras" del AI-LOG | — | Escritas a mano |
 | Prueba teórica | — | Entregada por separado por Rouse |
