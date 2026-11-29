@@ -43,17 +43,17 @@ Los PDFs están en `docs/enunciado/` **solo en la copia local**: la carpeta est�
 | R19 | ≥ 2 tests faltantes implementados **por la candidata** ("implementa tú mismo", con apoyo de IA permitido), en el proyecto y pasando | MIA Ej. 2 (3), Correo | ≥ 2 tests escritos por Rouse (T5a) + los de S5 en `ListasApiIntegrationTest`, `ValidacionListaTest`, `ListaReproduccionRepositoryTest` | `mvnw verify` + romper a propósito y ver fallar; el AI-LOG dice qué tests escribió Rouse y cómo | **Verificado** (etapa 5: H2 y H3 en `AutorizacionYCicloDeVidaTest`, **versión entregada por Rouse** el 28-nov, que reemplaza la versión de la IA de `d227ae5`; 3 rupturas detectadas: 403 vs 201, 403 vs 204, 404 vs 200. Si Rouse usó apoyo de IA, debe declararlo en el AI-LOG) |
 | R20 | Ej. 3: pregunta hecha con el prompt literal del PDF, respuesta pegada en el AI-LOG, evaluación crítica de riesgos, decisiones tomadas y cómo se corrige | MIA Ej. 3, LOG | `docs/ai-evidencia/ej3-respuesta.md` + AI-LOG § Ej. 3 + `SEGURIDAD.md` + config de seguridad | AI-LOG con prompt literal, respuesta íntegra, tabla de riesgos y corrección (archivo:línea); búsqueda de secretos vacía fuera de `dev`/`test`; la app no arranca sin variables; consola H2 cerrada fuera de `dev` | Parcial (etapa 4: código: la app no arranca sin variables (mensaje real), sin secretos fuera de dev, consola H2 solo ADMIN en dev; falta el análisis escrito y los metadatos de ej3-respuesta.md) |
 | R21 | `AI-LOG.md` completo y honesto según la plantilla (encabezado, 3 ejercicios, reflexión final, autoría) | MIA Entregable 4, LOG | `AI-LOG.md` | Revisión G4: ninguna sección vacía ni borrador; porcentajes = JaCoCo; los prompts son los que Rouse usó, tal cual, más los delegados por el orquestador, identificados como tales | Pendiente |
-| R22 | README con instalación, arquitectura, pruebas y sección **"Autoría IA"** | MIA Entregable 5, Correo, Rol | `README.md` | Clon limpio en Windows siguiendo solo el README | Pendiente |
+| R22 | README con instalación, arquitectura, pruebas y sección **"Autoría IA"** | MIA Entregable 5, Correo, Rol | `README.md` | Clon limpio en Windows siguiendo solo el README | Parcial (etapa 9: README con instalación Windows, arquitectura, pruebas y "Autoría IA"; falta el clon limpio de G4) |
 | R23 | Prueba teórica: 16 preguntas respondidas razonando, sin ejecutar código | TEO | `TEORICA.md` (escrita a mano por Rouse) | 16/16 respondidas; si se pide revisión a una IA, queda anotado en el AI-LOG | Pendiente |
 
 ## Diferenciadores (solo después de G3)
 
 | ID | Diferenciador | Implementación prevista | Verificación prevista | Estado |
 | --- | --- | --- | --- | --- |
-| D1 | OpenAPI 3 + Swagger UI con esquema Basic | `springdoc-openapi` + `OpenApiConfig` | `/v3/api-docs` → 200; Swagger UI autentica y ejecuta | Pendiente |
-| D2 | CI en GitHub Actions (Ubuntu y Windows) + JaCoCo como artefacto | `.github/workflows/ci.yml` | Ejecución en verde en ambos sistemas (enlace en el README) | Pendiente |
-| D3 | Diagramas de capas y entidad-relación | Mermaid en `README.md` y `docs/arquitectura.md` | Se dibujan en GitHub | Pendiente |
-| D4 | Front moderno, responsive y accesible | `static/styles.css` | Revisión a 375 px y 1280 px; navegación con teclado | Pendiente |
+| D1 | OpenAPI 3 + Swagger UI con esquema Basic | `springdoc-openapi` + `OpenApiConfig` | `/v3/api-docs` → 200; Swagger UI autentica y ejecuta | **Verificado** (etapa 9: /v3/api-docs 200 con basicAuth, /lists y ejemplo del PDF; Swagger UI 200; /lists sigue en 401) |
+| D2 | CI en GitHub Actions (Ubuntu y Windows) + JaCoCo como artefacto | `.github/workflows/ci.yml` | Ejecución en verde en ambos sistemas (enlace en el README) | No verificado (etapa 9: ci.yml escrito y parseado, sin ejecutar: falta el push) |
+| D3 | Diagramas de capas y entidad-relación | Mermaid en `README.md` y `docs/arquitectura.md` | Se dibujan en GitHub | Parcial (etapa 9: docs/arquitectura.md y README; falta verlo renderizado en GitHub) |
+| D4 | Front moderno, responsive y accesible | `static/styles.css` | Revisión a 375 px y 1280 px; navegación con teclado | **Verificado** (etapa 6: capturas 375/1280, E2E 37/0, accesibilidad y teclado) |
 | D5 | Historial de commits profesional | Conventional Commits, un cambio lógico por commit | `git log` revisado en G4 | Pendiente |
 
 ## Cobertura de la matriz por fuente
