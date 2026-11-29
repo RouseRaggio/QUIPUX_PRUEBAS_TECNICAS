@@ -114,7 +114,8 @@ public class SecurityConfig {
     SecurityFilterChain cadenaResto(HttpSecurity http) throws Exception {
         http.securityMatcher("/**")
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/", "/index.html", "/favicon.ico", "/assets/**", "/vendor/**", "/error")
+                        .requestMatchers("/", "/index.html", "/favicon.ico", "/assets/**", "/vendor/**", "/error",
+                                "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                         .permitAll()
                         .anyRequest().denyAll())
                 .csrf(c -> c.csrfTokenRepository(new CookieCsrfTokenRepository()));
