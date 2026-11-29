@@ -50,7 +50,7 @@ jobs:
       - name: Ejercicio 1, verificar.sh (Linux)
         if: runner.os == 'Linux'
         working-directory: ejercicio1-refactor-equipo
-        # verificar.sh está en el índice de git con modo 100644 (sin bit de ejecución): se invoca con bash.
+        # verificar.sh tiene bit de ejecución (100755); se invoca con bash para no depender de él.
         run: bash ./verificar.sh
 
       - name: Ejercicio 1, verificar.ps1 (Windows)

@@ -95,4 +95,4 @@ Cuando existan los tests de Rouse, la cobertura de `AccesoDenegado` y de `elimin
 `ApiContratoVerificacionTest`) se volverá a medir; estas cifras no son el valor final.
 
 
-> **Cifra final (con H2 y H3):** 74 tests, 190/209 líneas (90,91 %) y 20/30 ramas (66,67 %). Ver `docs/informes/etapa-05.md`. H2 y H3 los escribió la IA a pedido de Rouse.
+> **Cifra al cerrar el Ej. 2 (con H2 y H3, commit `46fae3d`):** 74 tests, 190/209 líneas (90,91 %) y 20/30 ramas (66,67 %). La versión de H2 y H3 que queda es la de Rouse, con asistencia de ChatGPT (`46fae3d`); la versión escrita por la IA (`d227ae5`) fue sustituida.

@@ -120,8 +120,7 @@ IA (`d227ae5`, que sigue en el historial). Diferencias:
 - comentarios paso a paso.
 
 Verificación del orquestador:
-`
-== verde exit=0
+```n== verde exit=0
 Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- in com.prueba.playlist.web.AutorizacionYCicloDeVidaTest
 == ruptura-H2-crear exit=1      (POST /lists abierto a USER)
 AutorizacionYCicloDeVidaTest.lectorNoPuedeCrearLista:50 Status expected:<403> but was:<201>
@@ -134,6 +133,7 @@ src/main restaurado: True
 Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 JaCoCo: lineas 190/209 (90,91 %), ramas 20/30 (66,67 %)
-`
-R19 → **Verificado**. Si Rouse se apoyó en IA para escribirla, lo declara en el AI-LOG (el PDF lo permite).
+```nR19 → **Verificado**. Si Rouse se apoyó en IA para escribirla, lo declara en el AI-LOG (el PDF lo permite).
 **G3 aprobada por Rouse el 28-nov-2026.** Lo diferido a la etapa 8 y a G4 (R2, R16, R18, R20–R23) queda listado en `TRAZABILIDAD.md`.
+
+> **Notas de la revisión G4.** (1) La versión final de H2 y H3 es la de Rouse, con asistencia de ChatGPT declarada en el AI-LOG (`46fae3d`); lo que este informe dice sobre la versión de la IA (`d227ae5`) quedó sustituido. (2) Las cifras de cobertura de este informe son las del cierre del Ej. 2. En HEAD, con `OpenApiConfig` (etapa 9), la suite completa mide 75,19 % / 33,33 %.

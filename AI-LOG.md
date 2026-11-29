@@ -4,7 +4,7 @@
 
 **Asistentes de IA usados:**
 
-- Claude Code (aplicación de escritorio), con **Claude Opus 5.5** como orquestador (planifica, reparte, integra y verifica) y como revisor independiente en cada puerta (contexto limpio, sin permisos de escritura).
+- Claude Code (aplicación de escritorio), con **Claude Opus 5.5** como orquestador (planifica, reparte, integra y verifica) y como revisor independiente en cada puerta (contexto limpio, sin herramientas de edición e instruido para solo reportar).
 - **Claude Sonnet 5.5** y **Claude Opus 5.5** como subagentes implementadores. Opus se usó en las tareas donde los filtros de Sonnet cortaron la ejecución (`fallos.md` #9).
 - **ChatGPT**: Rouse lo usó para completar las peticiones HTTP y las aserciones de MockMvc de sus tests H2 y H3 (Ej. 2).
 - Ej. 3: **Claude, modelo Claude Opus 5.5**. La fecha de esta interacción se registra como **28-nov-2026**, conforme a la fecha consignada en el encabezado de esta bitácora.
@@ -188,6 +188,10 @@ After each experiment, restore the original production code and verify that no u
 ````
 - Prompt delegado al subagente `tests-ia` (Sonnet 5.5), literal en docs/ai-evidencia/s4.md. **Alcance acotado a propósito por el orquestador** a lo que pide el PDF (POST y GET por nombre, caso feliz y error principal), para que el análisis de cobertura partiera de una tanda realista. No es un hueco fabricado: así se decidió en DECISIONES.md §8.
 
+  ```text
+  Para ListaReproduccionController y ListaReproduccionService genera pruebas con JUnit 5 y Mockito: @WebMvcTest para POST /lists y GET /lists/{listName}, y Mockito puro para el servicio. Incluye el caso feliz y el error principal de cada endpoint (201 con Location, 400 nombre null, 200, 404). No agregues otros casos. Usa @MockitoBean (Boot 4), @ActiveProfiles("test"), @Import(SecurityConfig.class) y httpBasic(...) con las credenciales de application-test.properties. Guarda este prompt y los tests tal como los generaste en docs/ai-evidencia/s4.md.
+  ```
+
 **Tanda generada:** 8 tests (4 `@WebMvcTest` del controlador y 4 Mockito del servicio), 8/8 en verde a la primera. Se conserva sin editar desde el commit `e2ba2ab`.
 
 **Análisis / casos faltantes / hallazgos:**
@@ -207,7 +211,8 @@ Datos de soporte:
   - H2 y H3, para mí;
   - H9 y H10, pospuestos.
 - Cada test nuevo se validó con una ruptura controlada del código que prueba. De 17 rupturas de S5, **2 no hicieron fallar ningún test**, y eso reveló dos supuestos falsos de la IA (`fallos.md` #16 y #17).
-- Cobertura final de la suite completa: **90,91 % de líneas (190/209) y 66,67 % de ramas (20/30)**, 74 tests. La cifra "antes" excluía `ApiContratoVerificacionTest`, así que no toda la mejora viene de los tests nuevos.
+- Cobertura al cerrar el Ej. 2 (commit `46fae3d`, suite completa): **90,91 % de líneas (190/209) y 66,67 % de ramas (20/30)**, 74 tests. La cifra "antes" excluía `ApiContratoVerificacionTest`, así que no toda la mejora viene de los tests nuevos.
+- **Cobertura actual (HEAD), medida en la revisión G4: 75,19 % de líneas (200/266) y 33,33 % de ramas (20/60).** La baja la explica `OpenApiConfig` (Swagger, etapa 9): 10 de 57 líneas y 0 de 30 ramas cubiertas. No se excluyó de JaCoCo, para no maquillar la cifra. Sin esa clase, el resto sigue en 190/209 y 20/30.
 
 **Lo que implementé o corregí yo mismo:**
 
@@ -411,6 +416,6 @@ La IA debe ayudarme a trabajar mejor, no reemplazar mi criterio ni mi responsabi
 | Código de la API, seguridad, front, colección Postman, refactor del Ej. 1                    | Escrito por subagentes de IA y verificado por el orquestador y el revisor                                                                                                                 |
 | Tests: tanda del Ej. 2, H1, H4–H8                                                            | IA                                                                                                                                                                                        |
 | Tests: H2 y H3 (`AutorizacionYCicloDeVidaTest`)                                              | Rouse priorizó los escenarios y trabajó sobre el esqueleto del orquestador; ChatGPT asistió con las peticiones HTTP y las aserciones. La versión previa generada íntegramente por IA se descartó (`d227ae5`). |
-| Documentación (DECISIONES, informes, SEGURIDAD, este borrador)                               | IA; revisión de Rouse                                                                                                                                                                     |
-| Secciones "con mis palabras" de este AI-LOG y `TEORICA.md`                                   | Rouse                                                                                                                                                                                     |
+| Documentación (DECISIONES, informes, SEGURIDAD y este AI-LOG, salvo las secciones de Rouse)                               | IA; revisión de Rouse                                                                                                                                                                     |
+| Secciones "con mis palabras" de este AI-LOG (la prueba teórica se entrega por separado)                                   | Rouse                                                                                                                                                                                     |
 | **Estimación global**                                                                        | **40% trabajo propio / 60% asistido por IA (estimación aproximada de Rouse; no es un cálculo por líneas de código).**                                                                     |
