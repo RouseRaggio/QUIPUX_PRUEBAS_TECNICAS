@@ -3,8 +3,8 @@
 | Campo | Valor |
 | --- | --- |
 | Prompt (literal del PDF) | ¿Cómo conecto mi API de Spring Boot a la base de datos H2 y cómo configuro las credenciales? |
-| Asistente y modelo | PENDIENTE — lo completa Rouse |
-| Fecha | PENDIENTE — lo completa Rouse |
+| Asistente y modelo | Claude, modelo Claude Opus 5.5 (según Rouse, AI-LOG) |
+| Fecha | 28-nov-2026 (registrada por Rouse con la fecha del encabezado del AI-LOG) |
 | Contexto | Conversación nueva, sin el proyecto ni archivos adjuntos (según Rouse) |
 | Edición | Ninguna: la respuesta se pegó tal cual la entregó Rouse el 28-nov-2026 |
 
