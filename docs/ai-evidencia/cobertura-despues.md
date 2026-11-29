@@ -89,7 +89,10 @@ web.ListaReproduccionController,0,11,0,0
 | `domain.ListaReproduccion` | 1 línea | `getId()`, sin uso (el `id` no sale en el JSON por diseño). |
 | `service.ListaReproduccionService` | 1 rama (de 14) | `t.getCause() == t ? null : ...` en `nombraRestriccionUnica`: la rama de una excepción que es su propia causa; defensa contra bucles que no ocurre con H2. |
 | `GET /lists` (H9) | sin hueco en líneas | H9 estaba pospuesto, pero `listar` queda ejecutado por `ApiContratoVerificacionTest`. No hay un test específico de orden por nombre ni de `[]`; sigue pendiente como aserción. |
-| H2 y H3 (Rouse) | — | Autorización por roles (403) y ciclo DELETE: los escribe Rouse en `AutorizacionYCicloDeVidaTest`. Sin ellos, `AccesoDenegado` sigue en 0 y la rama 403 no está probada por la suite medida aquí. |
+| H2 y H3 (Rouse) | — | Autorización por roles (403) y ciclo DELETE: los escribe Rouse en `AutorizacionYCicloDeVidaTest`. Sin ellos, `AccesoDenegado` tiene 3 de 7 líneas sin cubrir (el `handle` del 403) y la rama 403 no está probada por la suite medida aquí. |
 
 Cuando existan los tests de Rouse, la cobertura de `AccesoDenegado` y de `eliminar` (ya ejecutado por
 `ApiContratoVerificacionTest`) se volverá a medir; estas cifras no son el valor final.
+
+
+> **Cifra final (con H2 y H3):** 74 tests, 190/209 líneas (90,91 %) y 20/30 ramas (66,67 %). Ver `docs/informes/etapa-05.md`. H2 y H3 los escribió la IA a pedido de Rouse.

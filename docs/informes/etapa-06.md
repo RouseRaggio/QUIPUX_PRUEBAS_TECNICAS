@@ -64,6 +64,8 @@ Capturas revisadas a 375 y 1280 px:
 - la búsqueda rechaza `a/b` en el cliente con la misma regla del backend;
 - el panel muestra `GET /lists/No%20existe%20nada → 404`.
 
+Las capturas están versionadas en `docs/ai-evidencia/capturas/e2e-375.png` y `e2e-1280.png`. La E2E se repitió en la revisión G3: "37 comprobaciones, 0 fallos". El script `e2e.mjs` no se versiona: vive en la carpeta temporal de la sesión.
+
 ## Limitaciones conocidas
 
 - Detalle visual menor: el encabezado fijo queda pegado al borde superior de la primera tarjeta.

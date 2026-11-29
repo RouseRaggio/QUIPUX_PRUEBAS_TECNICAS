@@ -22,6 +22,8 @@
 > la autorización incorrecta de usuarios y la eliminación inconsistente de recursos. Estas pruebas me permiten
 > demostrar que comprendo el control de acceso por roles y el ciclo de vida de los recursos en una API REST.
 >
+> **[Nota del orquestador, revisión G3: la justificación de arriba quedó SUPERADA el 28-nov. H2 y H3 los escribió la IA a pedido de Rouse; ver "Cambio posterior" más abajo y `docs/informes/etapa-05.md`.]**
+>
 > Condición de ejecución: S5 no debe implementar ningún escenario hasta recibir la aprobación expresa de Rouse. Las
 > pruebas nuevas deberán demostrar que detectan las regresiones mediante pruebas de ruptura controlada.
 

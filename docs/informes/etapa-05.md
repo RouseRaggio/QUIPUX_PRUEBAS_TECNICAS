@@ -86,4 +86,27 @@ excluía `ApiContratoVerificacionTest`; parte de la mejora viene de ahí.
 
 ## Requisitos
 
-R9, R13, R17, R19 → **Verificado**. R18 → Parcial: faltan el análisis y la reflexión del AI-LOG (etapa 8).
+R9, R13, R17 → **Verificado**. R19 → **No verificado** (corrección de la revisión G3: ver abajo). R18 → Parcial: faltan el análisis y la reflexión del AI-LOG (etapa 8).
+
+## Revisión G3
+
+El revisor (Opus, contexto limpio, sin escritura) reprodujo en un clon:
+- `clean verify` 74/74 con 90,91 % / 66,67 %;
+- la cobertura "antes" (117/209, 7/30);
+- tres rupturas nuevas, todas detectadas: DELETE abierto a USER → `expected:<403> but was:<204>`; DELETE idempotente →
+  `expected:<404> but was:<204>`; sin `@NotNull` en canciones → `expected:<400> but was:<500>`;
+- newman 31/0, la E2E 37/0 y `verificar.ps1`/`verificar.sh` con "Salida idéntica".
+
+Comprobó además que la tanda IA no cambió desde `e2ba2ab`: es idéntica al código guardado en `s4.md`.
+
+**Hallazgo alto A1:** R19 no podía estar Verificado, porque H2 y H3 son de la IA. Se corrigió a "No verificado" y la
+decisión es de Rouse.
+
+Hallazgos medios y bajos:
+- **Corregidos:** la justificación superada en `huecos.md`; el esqueleto marcado como superado; el Javadoc ("constará");
+  `AccesoDenegado` en `cobertura-despues.md`; las capturas versionadas en `docs/ai-evidencia/capturas/`.
+- **Pasan a la etapa 8:**
+  - prompt de Rouse frente al prompt delegado del Ej. 2 (M3);
+  - Rouse debe explicar H2, H3 y las tres cadenas de seguridad (M6);
+  - TLS, CSP y el perfil `dev` dentro del jar, en `SEGURIDAD.md` (B7, B8);
+  - el merge con `origin/main` antes del push (M5).

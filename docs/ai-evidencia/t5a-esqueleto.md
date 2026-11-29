@@ -1,3 +1,7 @@
+> **SUPERADO (revisión G3).** Rouse pidió después al orquestador que escribiera los tests; el cuerpo de
+> `AutorizacionYCicloDeVidaTest` lo escribió la IA (`docs/informes/etapa-05.md`). Este esqueleto NO debe citarse en el
+> AI-LOG como trabajo propio.
+
 # T5a — Esqueleto para los tests de Rouse (H2 y H3)
 
 > Apoyo de IA (orquestador, Opus 5.5). Va en el AI-LOG § Ej. 2, en "Lo que implementé o corregí yo mismo".

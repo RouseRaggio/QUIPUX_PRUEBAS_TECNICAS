@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 /**
  * Ej. 2, huecos H2 (autorización por roles) y H3 (ciclo de vida del DELETE). Rouse eligió estos escenarios por su
- * riesgo (docs/ai-evidencia/huecos.md); el código lo escribió el orquestador (IA) a pedido de Rouse y así consta en el
+ * riesgo (docs/ai-evidencia/huecos.md); el código lo escribió el orquestador (IA) a pedido de Rouse y así constará en el
  * AI-LOG. Seguridad real: HTTP Basic con las credenciales ficticias de application-test.properties.
  */
 @SpringBootTest
