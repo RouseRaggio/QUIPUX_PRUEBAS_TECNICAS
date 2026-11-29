@@ -132,3 +132,86 @@ b1a3edd build: crea el esqueleto de playlist-api con Spring Boot 4.1.3, Maven Wr
 1ada7bc docs: agrega la matriz de trazabilidad R1-R23 y D1-D5 (etapa 1)
 5e8413d chore: inicializa el repositorio con .gitattributes y .gitignore
 ```
+## 6. Verificaciones experimentales de SEGURIDAD.md (pedidas por Rouse, 28-nov-2026)
+
+Todas con el jar de HEAD (`src/main` sin cambios desde `c835630`), perfil `dev` y la configuración de producción
+**sin modificar**. `show-sql` se activó solo con un argumento de arranque. Credenciales: ADMIN de demostración del
+perfil `dev`.
+
+### 6.1 CSRF en `/lists`: formatos que un sitio ajeno puede enviar sin pre-solicitud
+
+Un primer intento dio salida vacía en el control y en el escenario A: el JSON se escapaba mal en la línea de
+comandos de PowerShell. Se repitió enviando los cuerpos desde archivos. Esta es la salida de la repetición:
+```
+The following 1 profile is active: "dev"
+Started PlaylistApiApplication in 4.658 seconds (process running for 5.189)
+== CONTROL: POST application/json (admin) -> se espera 201
+HTTP/1.1 201 
+Location: http://localhost:8080/lists/CSRF%20control
+Content-Type: application/json
+{"nombre":"CSRF control","descripcion":"d","canciones":[]}
+== A: POST Content-Type text/plain con cuerpo JSON valido (admin, Origin externo)
+HTTP/1.1 415 
+Content-Type: application/problem+json
+{"detail":"Content-Type 'text/plain' is not supported.","instance":"/lists","status":415,"title":"Unsupported Media Type"}
+== B: POST multipart/form-data (admin, Origin externo)
+HTTP/1.1 415 
+Content-Type: application/problem+json
+{"detail":"Content-Type 'multipart/form-data;boundary=------------------------vnTQt3gDBSrvVmAJgEL5I9' is not supported.","instance":"/lists","status":415,"title":"Unsupported Media Type"}
+== C: POST application/x-www-form-urlencoded (admin, Origin externo)
+HTTP/1.1 415 
+Content-Type: application/problem+json
+{"detail":"Content-Type 'application/x-www-form-urlencoded' is not supported.","instance":"/lists","status":415,"title":"Unsupported Media Type"}
+== D: ninguna de A-C creo una lista (admin)
+GET /lists/CSRF%20textplain -> 404
+GET /lists/CSRF%20multipart -> 404
+GET /lists/CSRF%20urlencoded -> 404
+GET /lists/CSRF%20control -> 200
+GET /lists -> nombres: [CSRF control]
+== E1: preflight OPTIONS (POST) desde origen externo
+HTTP/1.1 401 
+Content-Type: application/problem+json;charset=UTF-8
+{"detail":"Se requieren credenciales válidas","instance":"/lists","status":401,"title":"Unauthorized"}
+== E2: preflight OPTIONS (DELETE) desde origen externo
+HTTP/1.1 401 
+Content-Type: application/problem+json;charset=UTF-8
+{"detail":"Se requieren credenciales válidas","instance":"/lists/CSRF%20control","status":401,"title":"Unauthorized"}
+== E3: OPTIONS con credenciales admin desde origen externo
+HTTP/1.1 403 
+Content-Type: application/problem+json;charset=UTF-8
+{"detail":"No tiene permisos para esta operación","instance":"/lists","status":403,"title":"Forbidden"}
+cabeceras Access-Control-Allow-* en todas las respuestas: 0
+== LIMPIEZA: DELETE de la lista de control (admin)
+HTTP/1.1 204 
+puerto 8080 escuchando: False
+```
+
+### 6.2 `show-sql`: sentencias frente a valores
+
+Se envió un POST con `"nombre":"ValorSecretoXYZ"` en dos arranques: con `--spring.jpa.show-sql=true`, y con
+`--logging.level.org.hibernate.orm.jdbc.bind=TRACE` además.
+```
+== show-sql=true (sin log de binding)
+Hibernate: insert into lista_reproduccion (descripcion,nombre,id) values (?,?,default)
+lineas con el valor 'ValorSecretoXYZ' en el log: 0
+== show-sql=true + logging.level.org.hibernate.orm.jdbc.bind=TRACE
+Hibernate: insert into lista_reproduccion (descripcion,nombre,id) values (?,?,default)
+lineas con el valor 'ValorSecretoXYZ' en el log: 2
+puerto 8080 escuchando: False
+--- ejemplo de binding:
+binding parameter (1:VARCHAR) <- [ValorSecretoXYZ]
+```
+
+### 6.3 Riesgos residuales: cabecera `Host`, `%2F` y compilación de Vue
+```
+== Vue: apariciones de 'new Function' en vue.global.prod.js: 0
+== Host: POST con cabecera Host: sitio-ajeno.example (admin)
+HTTP/1.1 201 
+Location: http://sitio-ajeno.example/lists/Prueba%20Host
+== %2F en la ruta (admin)
+HTTP/1.1 400 
+Content-Type: text/html;charset=utf-8
+puerto 8080 escuchando: False
+```
+`vue.global.prod.js` no contiene `new Function`. Sí contiene el constructor `Function(...)`:
+`s=Function(l)();return s._rc=!0` (1 aparición), además de `registerRuntimeCompiler`.
