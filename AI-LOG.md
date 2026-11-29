@@ -11,6 +11,7 @@
   verifica) y como revisor independiente en cada puerta (contexto limpio, sin permisos de escritura).
 - **Claude Sonnet 5.5** y **Claude Opus 5.5** como subagentes implementadores. Opus se usó en las tareas donde los
   filtros de Sonnet cortaron la ejecución (`fallos.md` #9).
+- **ChatGPT**: Rouse lo usó para completar las peticiones HTTP y las aserciones de MockMvc de sus tests H2 y H3 (Ej. 2).
 - Ej. 3: asistente y modelo **[PENDIENTE — Rouse: cuál usó y cuándo]**.
 
 **Esquema de trabajo (en una línea):** Rouse decide; un orquestador de IA reparte tareas acotadas con un contrato fijo
@@ -42,7 +43,11 @@ salida ejecutada y pegada en `docs/informes/`.
 **¿Qué acepté y por qué?**
 - A2 `record Jugador`, A3 `enum Posicion` (con `etiqueta()` para conservar el texto exacto) y A4 `ReporteEquipo`
   separado.
-- **[PENDIENTE — Rouse: por qué cada una, con tus palabras.]**
+
+Acepté las propuestas de utilizar una clase `Jugador` para encapsular los datos de cada jugador, un `enum Posicion` para
+representar las posiciones y una clase `ReporteEquipo` para separar la generación de reportes de la lógica principal.
+Consideré que estas alternativas mejoraban la organización del código, reducían responsabilidades concentradas en una
+sola clase y hacían más sencillo mantener el programa.
 
 **¿Qué rechacé o corregí y por qué?**
 - Rechacé A5 (Strategy), A6 (herencia por posición), A7 (Builder) y A8 (Lombok). Motivo, literal de Rouse: *"Rechacé
@@ -51,13 +56,23 @@ salida ejecutada y pegada en `docs/informes/`.
   patrones de diseño deben aplicarse cuando existe una necesidad real y no solamente para hacer la solución
   aparentemente más sofisticada."*
 - Rechacé también **A9**, que la IA sí recomendaba, y **eliminé `estadio`**, aunque la IA recomendaba conservarlo.
-  **[PENDIENTE — Rouse: por qué en ambos casos.]**
+
+Rechacé parcialmente la alternativa A9, específicamente la incorporación de validaciones adicionales que impedían
+registrar una cantidad negativa de títulos. Aunque validar ese dato podría parecer una mejora, modificaría el
+comportamiento observable del programa original. El objetivo del ejercicio era aplicar POO conservando la salida y el
+comportamiento existentes, no introducir nuevas reglas de negocio.
+También consideré innecesario conservar atributos que no participan en ninguna operación ni en la salida del programa,
+como `estadio`, si no tienen una responsabilidad concreta en el diseño final.
 
 **Verificación:** `verificar.ps1` y `verificar.sh` dicen "Salida idéntica". Al romper a propósito la salida, ambos
 fallan con exit 1 y muestran el diff (`docs/informes/etapa-07.md`).
 
 **Explicación con mis palabras (¿entiendo lo que entrego?):**
-**[PENDIENTE — Rouse.]**
+La refactorización consiste en separar las responsabilidades del programa. En lugar de mantener todos los datos y
+operaciones dentro del método `main`, utilicé clases que representan elementos reales del dominio.
+`Equipo` administra la información del equipo, `Jugador` representa a cada integrante y `Posicion` permite manejar las
+posiciones mediante valores definidos. La generación de reportes queda separada de la administración de los datos.
+Esto permite tener un código más organizado, reutilizable y fácil de mantener, conservando el comportamiento original.
 
 ---
 
@@ -65,7 +80,8 @@ fallan con exit 1 y muestran el diff (`docs/informes/etapa-07.md`).
 
 **Prompt(s) usado(s):**
 - Prompt de Rouse: aprobación de la puerta G2 ("Apruebo G2"), que según el plan desencadena la tanda de tests.
-  **[PENDIENTE — Rouse: si diste otra instrucción, pégala aquí.]**
+- Prompt de Rouse a ChatGPT para completar H2 y H3: **[PENDIENTE — Rouse: pégalo tal cual lo usaste; la plantilla pide
+  "copia los prompts tal cual".]**
 - Prompt delegado al subagente `tests-ia` (Sonnet 5.5), literal en `docs/ai-evidencia/s4.md`. **Alcance acotado a
   propósito por el orquestador** a lo que pide el PDF (POST y GET por nombre, caso feliz y error principal), para que
   el análisis de cobertura partiera de una tanda realista. No es un hueco fabricado: así se decidió en
@@ -75,6 +91,13 @@ fallan con exit 1 y muestran el diff (`docs/informes/etapa-07.md`).
 conserva sin editar desde el commit `e2ba2ab`.
 
 **Análisis / casos faltantes / hallazgos:**
+
+La tanda inicial generada por IA cubría los escenarios principales de creación y consulta de listas mediante pruebas
+del controlador y del servicio. Sin embargo, la cobertura inicial dejaba escenarios importantes sin comprobar,
+especialmente la autorización por roles, el ciclo completo de eliminación, la persistencia y las validaciones. Después
+de analizar los huecos, prioricé los escenarios H2 y H3 por su impacto sobre la seguridad y la integridad de los datos.
+
+Datos de soporte:
 - Cobertura JaCoCo real **solo de la tanda**: **56,0 % de líneas (117/209) y 23,3 % de ramas (7/30)**
   (`docs/ai-evidencia/cobertura-antes.md`).
 - Los números engañan:
@@ -101,8 +124,22 @@ conserva sin editar desde el commit `e2ba2ab`.
   - POST abierto al lector → `expected:<403> but was:<201>`;
   - DELETE abierto al lector → `expected:<403> but was:<204>`;
   - DELETE que no borra → `expected:<404> but was:<200>`.
-- **[PENDIENTE — Rouse: cómo los escribiste y si usaste apoyo de IA. Explica por qué `lectorNoPuedeCrearLista` hace un
-  GET después del 403.]**
+
+Seleccioné H2 y H3 como los escenarios adicionales que debía implementar, porque quería comprobar dos comportamientos
+fundamentales:
+
+* H2: un usuario con rol USER puede consultar información, pero no debe tener permisos para crear o eliminar listas.
+* H3: cuando un administrador elimina una lista, la API debe responder 204; las consultas y los intentos posteriores
+  de eliminación deben responder 404.
+
+Para desarrollar estas pruebas utilicé como base el esqueleto preparado por el orquestador. Solicité asistencia de
+ChatGPT para completar las peticiones HTTP y las aserciones de MockMvc. La decisión de priorizar estos escenarios fue
+mía. La implementación de los métodos recibió asistencia de IA y debe identificarse como tal.
+
+Evidencia de verificación (salidas reales en `docs/informes/etapa-05.md` y `etapa-10.md`):
+- Rupturas controladas de mis tests: 403 vs 201, 403 vs 204 y 404 vs 200, todas detectadas.
+- Suite completa: 74/74 en local, en el CI (Ubuntu y Windows) y en el clon limpio.
+- Newman: 31/31. Ej. 1: salida idéntica.
 
 ---
 
@@ -212,7 +249,21 @@ sesgada por el contexto, y se descartó (`ej3-respuesta-con-contexto.md`).
 > }
 > ```
 
-**Hallazgos / revisión crítica / riesgos detectados:** el detalle está en [`SEGURIDAD.md`](SEGURIDAD.md) §3. En resumen:
+**Hallazgos / revisión crítica / riesgos detectados:**
+
+La respuesta proporcionó una configuración básica de Spring Boot con H2, Spring Data JPA y un archivo
+`application.properties`. Identifiqué varios riesgos y malas prácticas:
+
+1. Credenciales predeterminadas: utilizar el usuario `sa` con contraseña vacía puede ser inseguro si la configuración
+   se utiliza fuera de un entorno local controlado.
+2. Consola H2 expuesta: habilitar `/h2-console` permanentemente puede permitir accesos no autorizados a la base de datos.
+3. Credenciales en archivos de configuración: almacenar contraseñas directamente en archivos versionados puede exponer
+   información sensible.
+4. DDL automático: utilizar `ddl-auto=update` en producción puede modificar el esquema de forma inesperada.
+5. Base de datos en memoria: los datos pueden perderse al reiniciar la aplicación.
+
+Análisis complementario, con severidad y la corrección por archivo:línea: [`SEGURIDAD.md`](SEGURIDAD.md) §3–§5. En
+resumen:
 - Alta: credenciales con valor por defecto, que fallan en abierto (`${DB_PASSWORD:}`, `sa`).
 - Alta: la consola H2 habilitada en el archivo base.
 - Alta: la cadena de la consola con `permitAll()`.
@@ -226,7 +277,13 @@ sesgada por el contexto, y se descartó (`ej3-respuesta-con-contexto.md`).
   por defecto, `VariablesObligatorias` que impide arrancar, consola solo en `dev` y solo para ADMIN, y `denyAll()` por
   defecto.
 - Hallazgo propio de la verificación: quitar el valor por defecto **no bastaba** (`fallos.md` #12).
-- **[PENDIENTE — Rouse: valoración final con tus palabras.]**
+
+Se optó por separar la configuración mediante perfiles de Spring. Las credenciales se obtienen desde variables de
+entorno y se validan durante el arranque. La aplicación no debe iniciar si faltan las credenciales obligatorias. La
+consola H2 queda restringida al perfil de desarrollo, con una cadena de seguridad independiente. Fuera de desarrollo
+permanece deshabilitada. Para ambientes productivos se debe utilizar una estrategia controlada de migraciones y una
+configuración de base de datos apropiada, evitando credenciales predeterminadas y contraseñas almacenadas en el
+repositorio.
 
 ---
 
@@ -261,7 +318,7 @@ Hechos verificados, tomados de `docs/ai-evidencia/fallos.md`:
 | Decisiones de producto y diseño (G1–G3, P1–P8, elecciones del Ej. 1, priorización de huecos) | Rouse decide; la IA propone opciones |
 | Código de la API, seguridad, front, colección Postman, refactor del Ej. 1 | Escrito por subagentes de IA y verificado por el orquestador y el revisor |
 | Tests: tanda del Ej. 2, H1, H4–H8 | IA |
-| Tests: H2 y H3 (`AutorizacionYCicloDeVidaTest`) | Rouse **[PENDIENTE — confirmar si hubo apoyo de IA]** |
+| Tests: H2 y H3 (`AutorizacionYCicloDeVidaTest`) | Rouse eligió los escenarios; el código lo completó con asistencia de ChatGPT, sobre el esqueleto del orquestador. Una versión anterior, escrita entera por la IA, se descartó (`d227ae5`) |
 | Documentación (DECISIONES, informes, SEGURIDAD, este borrador) | IA; revisión de Rouse |
 | Secciones "con mis palabras" de este AI-LOG y `TEORICA.md` | Rouse |
 | **Estimación global** | **[PENDIENTE — Rouse: porcentaje honesto.]** |

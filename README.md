@@ -99,7 +99,7 @@ start target\site\jacoco\index.html                 # cobertura: 90,91 % líneas
 | Clase | Qué prueba | Autoría |
 | --- | --- | --- |
 | `ListaReproduccionControllerTest`, `ListaReproduccionServiceTest` | Tanda del Ej. 2: POST y GET por nombre | Generada por IA (sin editar) |
-| `AutorizacionYCicloDeVidaTest` | **Tests adicionales del Ej. 2**: H2 (403 por rol) y H3 (DELETE 204 → 404 → 404) | Rouse |
+| `AutorizacionYCicloDeVidaTest` | **Tests adicionales del Ej. 2**: H2 (403 por rol) y H3 (DELETE 204 → 404 → 404) | Rouse, con asistencia de ChatGPT |
 | `ListasApiIntegrationTest`, `ManejadorErroresTest`, `ValidacionListaTest`, `ContratoJsonTest`, `ListaReproduccionRepositoryTest`, `ListaReproduccionServiceCarreraTest` | Huecos H1 y H4–H8 priorizados por Rouse: 401, errores, validaciones, contrato JSON, persistencia y carrera de duplicados | IA, con ruptura controlada |
 | `ApiContratoVerificacionTest` | Aceptación del contrato de la API | IA |
 
@@ -122,14 +122,14 @@ bash verificar.sh      # Linux, macOS o Git Bash
 
 El proyecto se desarrolló con **Claude Code**. Un orquestador (**Claude Opus 5.5**) planificó, repartió tareas
 acotadas, integró y verificó. Subagentes (**Claude Sonnet 5.5** y **Opus 5.5**) implementaron, y un revisor de IA
-independiente auditó cada puerta de calidad. El detalle y la reflexión están en [`AI-LOG.md`](AI-LOG.md).
+independiente auditó cada puerta de calidad. Rouse usó además **ChatGPT** para completar sus tests H2 y H3, y un chat independiente para el Ej. 3. El detalle y la reflexión están en [`AI-LOG.md`](AI-LOG.md).
 
 | Parte | Asistida por IA | Hecho por Rouse |
 | --- | --- | --- |
 | Decisiones (versiones, contrato, seguridad, P1–P8), aprobación de cada puerta | La IA propuso opciones | Decidió y aprobó |
 | Ej. 1 | Las 9 alternativas y el código | Eligió qué aceptar y qué rechazar, con su motivo |
 | API, seguridad, front, Postman, CI, Swagger | Código | Revisión y aprobación |
-| Ej. 2 | La tanda generada, el análisis de cobertura y los tests de H1 y H4–H8 | Priorizó los huecos y escribió H2 y H3 |
+| Ej. 2 | La tanda generada, el análisis de cobertura y los tests de H1 y H4–H8 | Priorizó los huecos; escribió H2 y H3 con asistencia de ChatGPT |
 | Ej. 3 | La respuesta analizada y el borrador del análisis | Hizo la pregunta en un chat independiente; revisa el análisis |
 | Documentación (`docs/`, `SEGURIDAD.md`, este README) | Redacción | Revisión |
 | Secciones "con mis palabras" del AI-LOG y `TEORICA.md` | — | Escritas a mano |
