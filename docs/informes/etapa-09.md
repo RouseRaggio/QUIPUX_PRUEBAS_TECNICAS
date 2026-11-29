@@ -53,3 +53,22 @@ puerto 8080 escuchando: False
 - D4 → **Verificado**: evidencia de la etapa 6 (capturas y E2E 37/0).
 - D2 → No verificado (sin push).
 - R22 → Parcial: falta el clon limpio de G4.
+
+## Push y CI (actualización)
+
+- **Merge con `origin/main`** (`Initial commit` de GitHub) usando `--allow-unrelated-histories`:
+  - README con la versión del proyecto;
+  - `.gitignore` combinado;
+  - sin reescribir el historial.
+- **Push** `2a13bd4..4643eea`, sin `--force`.
+- **CI**, ejecución [46206477207](https://github.com/RouseRaggio/QUIPUX_PRUEBAS_TECNICAS/actions/runs/46206477207),
+  `conclusion=success`:
+```
+verify (ubuntu-latest)  | [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+verify (ubuntu-latest)  | [INFO] BUILD SUCCESS
+verify (ubuntu-latest)  | Salida idéntica
+verify (windows-latest) | [INFO] Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+verify (windows-latest) | [INFO] BUILD SUCCESS
+verify (windows-latest) | Salida idéntica
+```
+El reporte de JaCoCo se subió como artefacto en los dos jobs. D2 y R16 → **Verificado**.
