@@ -222,7 +222,7 @@ duplicaba ese control se quitó en G2 (P6): no se alcanzaba en ejecución. La cl
 | `ListaReproduccionControllerTest` | `@WebMvcTest` + `@MockitoBean` del servicio — **tanda generada por IA (Ej. 2)** | S4 |
 | `ListaReproduccionServiceTest` | Mockito puro — **tanda generada por IA (Ej. 2)** | S4 |
 | `ListasApiIntegrationTest` | `@SpringBootTest` + `MockMvc` con credenciales reales: 401 (con y sin `X-Requested-With`), 409, errores `problem+json` (400, JSON mal formado, 415) | S5 |
-| `AutorizacionYCicloDeVidaTest` | H2 (403 del lector, lector lee) y H3 (DELETE 204 → GET 404 → DELETE 404) | Elegidos por Rouse; código escrito por la IA a pedido suyo |
+| `AutorizacionYCicloDeVidaTest` | H2 (403 del lector, lector lee) y H3 (DELETE 204 → GET 404 → DELETE 404) | Rouse (versión propia del 28-nov; reemplaza una versión de la IA, `d227ae5`) |
 | `ValidacionListaTest` | Parametrizado: `null`, `""`, `"  "`, `/ \ % ;`, control, `.`, `..`, longitudes | S5 |
 | `ContratoJsonTest` | `jsonPath` sobre todos los campos y su orden; el JSON literal del PDF (campos de canción en `""`) → 201; `Location` con espacio, `ñ`, `?`, `#` y `+` | S5 |
 | `ListaReproduccionRepositoryTest` | `@DataJpaTest`: cascada, `orphanRemoval`, orden, `UNIQUE` | S5 |

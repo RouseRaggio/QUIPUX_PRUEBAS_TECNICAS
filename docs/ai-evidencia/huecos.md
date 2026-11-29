@@ -41,6 +41,8 @@ H5 se divide en dos partes:
 
 ---
 
+**Resolución (28-nov-2026, tras la revisión G3):** Rouse entregó su propia versión de H2 y H3, que reemplaza la de la IA. Verificación en `etapa-05.md`.
+
 ## Propuesta original del orquestador (sin cambios)
 
 > **Estado: BORRADOR del orquestador (IA).** El Ej. 2 evalúa este análisis, así que el orden por riesgo, qué se

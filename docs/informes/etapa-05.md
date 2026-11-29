@@ -110,3 +110,29 @@ Hallazgos medios y bajos:
   - Rouse debe explicar H2, H3 y las tres cadenas de seguridad (M6);
   - TLS, CSP y el perfil `dev` dentro del jar, en `SEGURIDAD.md` (B7, B8);
   - el merge con `origin/main` antes del push (M5).
+## Resolución de A1: versión de Rouse de H2 y H3
+
+Rouse entregó su propia versión de `AutorizacionYCicloDeVidaTest` ("estos son mis test"). Reemplaza la versión de la
+IA (`d227ae5`, que sigue en el historial). Diferencias:
+- nombres únicos con `UUID`;
+- un `listaJson` con una canción completa;
+- `problem+json` también en los 404;
+- comentarios paso a paso.
+
+Verificación del orquestador:
+`
+== verde exit=0
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0 -- in com.prueba.playlist.web.AutorizacionYCicloDeVidaTest
+== ruptura-H2-crear exit=1      (POST /lists abierto a USER)
+AutorizacionYCicloDeVidaTest.lectorNoPuedeCrearLista:50 Status expected:<403> but was:<201>
+== ruptura-H2-borrar exit=1     (DELETE /lists/* abierto a USER)
+AutorizacionYCicloDeVidaTest.lectorNoPuedeBorrarLista:74 Status expected:<403> but was:<204>
+== ruptura-H3 exit=1            (eliminar() sin repositorio.delete)
+AutorizacionYCicloDeVidaTest.borrarDevuelve204YLuegoLaListaYaNoExiste:127 Status expected:<404> but was:<200>
+src/main restaurado: True
+== clean verify exit=0
+Tests run: 74, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+JaCoCo: lineas 190/209 (90,91 %), ramas 20/30 (66,67 %)
+`
+R19 → **Verificado**. Si Rouse se apoyó en IA para escribirla, lo declara en el AI-LOG (el PDF lo permite).
