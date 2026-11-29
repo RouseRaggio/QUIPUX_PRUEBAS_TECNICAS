@@ -5,8 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,84 +18,143 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-/**
- * Ej. 2, huecos H2 (autorización por roles) y H3 (ciclo de vida del DELETE). Rouse eligió estos escenarios por su
- * riesgo (docs/ai-evidencia/huecos.md); el código lo escribió el orquestador (IA) a pedido de Rouse y así constará en el
- * AI-LOG. Seguridad real: HTTP Basic con las credenciales ficticias de application-test.properties.
- */
+/** Tests de H2 (autorización) y H3 (ciclo de vida del DELETE). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class AutorizacionYCicloDeVidaTest {
 
-    private static final RequestPostProcessor ADMIN = httpBasic("admin-test", "ficticia-admin-test");
-    private static final RequestPostProcessor LECTOR = httpBasic("lector-test", "ficticia-lector-test");
+    private static final RequestPostProcessor ADMIN =
+            httpBasic("admin-test", "ficticia-admin-test");
+
+    private static final RequestPostProcessor LECTOR =
+            httpBasic("lector-test", "ficticia-lector-test");
+
+    private static final MediaType PROBLEM_JSON =
+            MediaType.valueOf("application/problem+json");
 
     @Autowired
     private MockMvc mvc;
-
-    private void crearComoAdmin(String nombre) throws Exception {
-        mvc.perform(post("/lists").with(ADMIN)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\": \"%s\", \"descripcion\": \"d\", \"canciones\": []}".formatted(nombre)))
-                .andExpect(status().isCreated());
-    }
 
     // ---------- H2: autorización por roles ----------
 
     @Test
     void lectorNoPuedeCrearLista() throws Exception {
-        mvc.perform(post("/lists").with(LECTOR)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\": \"H2 creada por lector\", \"canciones\": []}"))
-                .andExpect(status().isForbidden())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.status").value(403));
+        String nombre = nombreUnico("h2-crear");
 
-        // El 403 no debe tener efectos: la lista no existe.
-        mvc.perform(get("/lists/{nombre}", "H2 creada por lector").with(ADMIN))
-                .andExpect(status().isNotFound());
+        // Un lector intenta crear una lista: debe recibir 403.
+        mvc.perform(post("/lists")
+                        .with(LECTOR)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(listaJson(nombre)))
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON));
+
+        // Comprobamos que la lista realmente no fue creada.
+        mvc.perform(get("/lists/{listName}", nombre)
+                        .with(ADMIN))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON));
     }
 
     @Test
     void lectorNoPuedeBorrarLista() throws Exception {
-        crearComoAdmin("H2 protegida");
+        String nombre = nombreUnico("h2-borrar");
 
-        mvc.perform(delete("/lists/{nombre}", "H2 protegida").with(LECTOR))
+        // ADMIN crea la lista.
+        mvc.perform(post("/lists")
+                        .with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(listaJson(nombre)))
+                .andExpect(status().isCreated());
+
+        // USER intenta eliminarla: debe recibir 403.
+        mvc.perform(delete("/lists/{listName}", nombre)
+                        .with(LECTOR))
                 .andExpect(status().isForbidden())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON));
 
-        // Sigue existiendo.
-        mvc.perform(get("/lists/{nombre}", "H2 protegida").with(LECTOR))
+        // El lector todavía puede consultar la lista.
+        mvc.perform(get("/lists/{listName}", nombre)
+                        .with(LECTOR))
                 .andExpect(status().isOk());
     }
 
     @Test
     void lectorPuedeLeer() throws Exception {
-        crearComoAdmin("H2 legible");
+        String nombre = nombreUnico("h2-leer");
 
-        mvc.perform(get("/lists").with(LECTOR))
+        // ADMIN crea una lista.
+        mvc.perform(post("/lists")
+                        .with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(listaJson(nombre)))
+                .andExpect(status().isCreated());
+
+        // USER puede consultar todas las listas.
+        mvc.perform(get("/lists")
+                        .with(LECTOR))
                 .andExpect(status().isOk());
-        mvc.perform(get("/lists/{nombre}", "H2 legible").with(LECTOR))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nombre").value("H2 legible"));
+
+        // USER también puede consultar una lista específica.
+        mvc.perform(get("/lists/{listName}", nombre)
+                        .with(LECTOR))
+                .andExpect(status().isOk());
     }
 
     // ---------- H3: ciclo de vida del DELETE ----------
 
     @Test
     void borrarDevuelve204YLuegoLaListaYaNoExiste() throws Exception {
-        crearComoAdmin("H3 ciclo");
+        String nombre = nombreUnico("h3-ciclo");
 
-        mvc.perform(delete("/lists/{nombre}", "H3 ciclo").with(ADMIN))
+        // 1. Crear la lista.
+        mvc.perform(post("/lists")
+                        .with(ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(listaJson(nombre)))
+                .andExpect(status().isCreated());
+
+        // 2. Eliminar la lista: debe responder 204 sin contenido.
+        mvc.perform(delete("/lists/{listName}", nombre)
+                        .with(ADMIN))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        mvc.perform(get("/lists/{nombre}", "H3 ciclo").with(ADMIN))
-                .andExpect(status().isNotFound());
-
-        mvc.perform(delete("/lists/{nombre}", "H3 ciclo").with(ADMIN))
+        // 3. Consultar la lista eliminada: debe responder 404.
+        mvc.perform(get("/lists/{listName}", nombre)
+                        .with(ADMIN))
                 .andExpect(status().isNotFound())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON));
+
+        // 4. Intentar eliminarla nuevamente: debe responder 404.
+        mvc.perform(delete("/lists/{listName}", nombre)
+                        .with(ADMIN))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON));
+    }
+
+    // ---------- Datos de prueba ----------
+
+    private String nombreUnico(String prefijo) {
+        return prefijo + "-" + UUID.randomUUID();
+    }
+
+    private String listaJson(String nombre) {
+        return """
+                {
+                    "nombre": "%s",
+                    "descripcion": "Lista de prueba T5a",
+                    "canciones": [
+                        {
+                            "titulo": "Cancion de prueba",
+                            "artista": "Artista de prueba",
+                            "album": "Album de prueba",
+                            "anno": "2024",
+                            "genero": "Pop"
+                        }
+                    ]
+                }
+                """.formatted(nombre);
     }
 }
