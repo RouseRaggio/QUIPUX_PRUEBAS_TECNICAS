@@ -24,6 +24,19 @@ const NOMBRE_NO_TRANSPORTABLE = /[/\\%;\x00-\x1F\x7F\u2028\u2029]/;
 
 const ERRORES_CANCION = /^canciones\[(\d+)\](?:\.(\w+))?$/;
 
+// --- Presentación (solo afecta a cómo se pinta, no a la lógica) ------------------------------------------------------
+
+/** Clase de color del código HTTP en la barra de estado: 2xx/3xx éxito, 4xx aviso, 5xx o sin respuesta error. */
+function claseEstado(estado) {
+  if (estado === null || estado >= 500) return 'estado--error';
+  if (estado >= 400) return 'estado--aviso';
+  return 'estado--ok';
+}
+
+function cuentaCanciones(n) {
+  return n + (n === 1 ? ' canción' : ' canciones');
+}
+
 // Orden aproximado al del backend (ORDER BY nombre); "Actualizar" trae el orden exacto del servidor.
 function compararPorNombre(a, b) {
   if (a.nombre < b.nombre) return -1;
@@ -48,7 +61,7 @@ createApp({
     const errorFormulario = ref('');
     const enviando = ref(false);
 
-    const busqueda = reactive({ nombre: '', error: '' });
+    const busqueda = reactive({ nombre: '', error: '', enviando: false });
     const detalle = ref(null);
 
     const aBorrar = ref(null);
@@ -205,7 +218,9 @@ createApp({
         enfocar(campoBusqueda);
         return;
       }
+      busqueda.enviando = true;
       const r = await llamar('GET', api.rutaLista(nombre));
+      busqueda.enviando = false;
       if (!r) {
         busqueda.error = 'No se pudo conectar con la API.';
       } else if (r.estado === 200) {
@@ -383,7 +398,7 @@ createApp({
     }
 
     return {
-      CAMPOS_CANCION,
+      CAMPOS_CANCION, claseEstado, cuentaCanciones,
       usuario, login, anuncio, ultima,
       listas, cargandoListas, errorListas,
       formulario, errores, errorFormulario, enviando, listaErrores,
